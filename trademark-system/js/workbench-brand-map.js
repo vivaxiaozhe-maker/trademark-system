@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <div id="brand-map-nav"></div>
     <div class="wb-asset-grid wb-brand-map-grid">
       <section class="wb-panel wb-brand-panel" aria-labelledby="map-results-title">
+        <div class="wb-panel-head"><h2 class="wb-result" id="map-results-title">类别矩阵</h2><span id="map-count" class="wb-small wb-muted" role="status"></span></div>
         <div class="wb-filter wb-brand-stack">
           <div class="wb-steps" role="group" aria-label="图谱视图">${Object.entries(views).map(([id,label])=>`<button type="button" data-view="${id}">${label}</button>`).join('')}</div>
           <div class="wb-asset-tools wb-brand-toolbar">
@@ -34,7 +35,6 @@ document.addEventListener('DOMContentLoaded', () => {
             <label class="wb-inline-select" id="map-brand-picker" hidden>品牌<select class="wb-input" name="brand"></select></label>
           </div>
         </div>
-        <div class="wb-panel-head"><h2 class="wb-result" id="map-results-title">类别矩阵</h2><span id="map-count" class="wb-small wb-muted" role="status"></span></div>
         <div id="map-results"></div>
       </section>
       <section class="wb-panel wb-asset-detail wb-brand-detail" id="map-profile" aria-labelledby="map-profile-title" hidden></section>

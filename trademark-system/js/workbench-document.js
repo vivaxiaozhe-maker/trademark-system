@@ -9,13 +9,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const types = { legal: '法律文件', evidence: '证据材料', official: '官方文件', internal: '内部文件' };
   const options = cases.map(record => `<option value="${W.e(record.id)}">${W.e(record.brandName)} · ${W.e(record.id)}</option>`).join('');
 
-  W.renderShell(W.navSection(back), [[W.pageLabel(back), back], ['新建文档']]);
+  if (!W.renderShell(W.navSection(back), [[W.pageLabel(back), back], ['新建文档']])) return;
   main.innerHTML = `<div class="wb-head">
-    <div><h1>新建文档</h1><p class="wb-subtitle">把文档摘要和选填附件归档到同一案卷。</p></div>
+    <h1>新建文档</h1>
     <div class="wb-actions"><a class="wb-btn" href="${W.e(back)}">返回${W.e(W.pageLabel(back))}</a></div>
   </div>
-  <form class="wb-panel" id="archive-document" aria-labelledby="archive-doc-title" autocomplete="off">
-    <div class="wb-panel-head"><h2 id="archive-doc-title">文档信息</h2></div>
+  <form class="doc-entry" id="archive-document" aria-labelledby="archive-doc-title" autocomplete="off">
+    <section class="wb-panel"><div class="wb-panel-head"><h2 id="archive-doc-title">${W.icon('file', 17)} 文档信息</h2></div>
     <div class="wb-panel-body">
       <div class="wb-fields">
         <label class="wb-field wb-field-wide">关联案卷<select required name="caseId" class="wb-input"><option value="">选择案卷</option>${options}</select></label>
@@ -24,16 +24,34 @@ document.addEventListener('DOMContentLoaded', () => {
         <label class="wb-field wb-field-wide">文档摘要<textarea required name="note" class="wb-input" rows="4" maxlength="1000"></textarea></label>
         <label class="wb-field wb-field-wide">附件（选填）<input type="file" name="file" class="wb-input wb-file-input" accept=".pdf,.docx,.png,.jpg,.jpeg,.txt"><span class="wb-small wb-muted">单个文件不超过 10 MB，保存在当前浏览器。</span></label>
       </div>
+    </div></section>
+    <aside class="doc-receipt" aria-labelledby="doc-receipt-title">
+      <div class="wb-panel-head"><h2 id="doc-receipt-title">归档核对</h2></div>
+      <dl class="wb-key-values">
+        <div><dt>关联案卷</dt><dd id="doc-target"></dd></div>
+        <div><dt>文档名称</dt><dd id="doc-name"></dd></div>
+        <div><dt>类型</dt><dd id="doc-type"></dd></div>
+        <div><dt>附件</dt><dd id="doc-file"></dd></div>
+      </dl>
       <div class="wb-status" id="archive-doc-notice" role="status"></div>
       <div class="wb-form-actions"><button class="wb-btn wb-btn-primary" type="submit">${W.icon('check', 15)} 归档到案卷</button></div>
-    </div>
+    </aside>
   </form>`;
   const form = main.querySelector('#archive-document');
   const notice = main.querySelector('#archive-doc-notice');
   const submit = form.querySelector('button[type="submit"]');
   if (cases.some(record => record.id === caseId)) form.elements.caseId.value = caseId;
   let dirty = false;
-  form.addEventListener('input', () => { dirty = true; });
+  function review() {
+    const fields = form.elements;
+    const record = cases.find(item => item.id === fields.caseId.value);
+    main.querySelector('#doc-target').textContent = record ? record.brandName + ' · ' + record.id : '待选择案卷';
+    main.querySelector('#doc-name').textContent = fields.name.value.trim() || '待填写';
+    main.querySelector('#doc-type').textContent = types[fields.type.value];
+    main.querySelector('#doc-file').textContent = fields.file.files[0]?.name || '未附文件';
+  }
+  form.addEventListener('input', () => { dirty = true; review(); });
+  review();
   window.addEventListener('beforeunload', event => {
     if (dirty) { event.preventDefault(); event.returnValue = ''; }
   });

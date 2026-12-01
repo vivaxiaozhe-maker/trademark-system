@@ -6,6 +6,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let draftKey = params.get('draft');
   const user = DataService.CURRENT_USER;
   const backName = W.pageLabel(back);
+  const heading = draftKey ? '续编案件草稿' : '新建案件';
+  if (!W.renderShell(W.navSection(back), [[backName, back], [heading]])) return;
   if (draftKey) {
     const submitted = DataService.getCaseFromDraft(draftKey);
     if (submitted) {
@@ -14,8 +16,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
   const draft = draftKey ? DataService.getCaseDrafts().find(item => item.id === draftKey) : null;
-  const heading = draftKey ? '续编案件草稿' : '新建案件';
-  W.renderShell(W.navSection(back), [[backName, back], [heading]]);
   if (draftKey && !draft) {
     main.innerHTML = '<section class="wb-panel">' + W.empty('未找到这份草稿', '可回到我的草稿，重新选择要续编的案件。',
       '<a class="wb-btn wb-btn-primary" href="drafts.html">返回我的草稿</a>') + '</section>';
@@ -44,24 +44,29 @@ document.addEventListener('DOMContentLoaded', () => {
     <form class="wb-entry-grid" id="create-case" autocomplete="off">
       <div class="wb-section-stack">
         <section class="wb-panel" aria-labelledby="create-basics">
-          <div class="wb-panel-head"><h2 id="create-basics">案件基本信息</h2><span class="wb-small wb-muted">带 * 为必填项</span></div>
+          <div class="wb-panel-head"><h2 id="create-basics">${W.icon('cases', 17)} 案件基本信息</h2><span class="wb-small wb-muted">* 必填</span></div>
           <div class="wb-panel-body wb-fields">
             <label class="wb-field">商标名称 *<input class="wb-input" name="brandName" required maxlength="100" placeholder="例如，澄川…"></label>
             <label class="wb-field">申请人<input class="wb-input" name="applicant" maxlength="120" placeholder="申请人或企业名称…"></label>
             <label class="wb-field">国家或地区 *<select class="wb-input" name="country" required>${selectOptions(regions.map(region => [region, region]))}</select></label>
             <label class="wb-field">业务类型 *<select class="wb-input" name="businessTypeCode" required>${selectOptions(Object.entries(businessTypes))}</select></label>
-            <label class="wb-field wb-field-wide">尼斯分类<input class="wb-input" name="niceClasses" maxlength="130" placeholder="例如，9、35、42…" spellcheck="false"></label>
-            <label class="wb-field wb-field-wide">商品与服务<textarea class="wb-input" name="goodsServices" rows="2" maxlength="1000" placeholder="填写涉及的商品或服务…"></textarea></label>
           </div>
         </section>
         <section class="wb-panel" aria-labelledby="create-assignment">
-          <div class="wb-panel-head"><h2 id="create-assignment">办理人与期限</h2></div>
+          <div class="wb-panel-head"><h2 id="create-assignment">${W.icon('calendar', 17)} 办理人与期限</h2></div>
           <div class="wb-panel-body wb-fields">
             <label class="wb-field">负责人 *<select class="wb-input" name="responsibleUserId" required>${selectOptions(owners)}</select></label>
             <label class="wb-field">代理律所<select class="wb-input" name="lawFirmId"><option value="">暂不委托</option>${selectOptions(firms.map(firm => [firm.id, firm.name]))}</select></label>
             <label class="wb-field">官方绝限<input class="wb-input" name="officialDeadline" type="date"></label>
             <label class="wb-field">内部期限<input class="wb-input" name="internalDeadline" type="date"></label>
-            <label class="wb-field wb-field-wide">办理说明<textarea class="wb-input" name="description" rows="2" maxlength="500" placeholder="填写当前进展或下一步…"></textarea></label>
+          </div>
+        </section>
+        <section class="wb-panel" aria-labelledby="create-classification">
+          <div class="wb-panel-head"><h2 id="create-classification">${W.icon('file', 17)} 商品分类与办理说明</h2></div>
+          <div class="wb-panel-body wb-fields">
+            <label class="wb-field wb-field-wide">尼斯分类<input class="wb-input" name="niceClasses" maxlength="130" placeholder="例如，9、35、42" spellcheck="false"></label>
+            <label class="wb-field">商品与服务<textarea class="wb-input" name="goodsServices" rows="2" maxlength="1000" placeholder="填写涉及的商品或服务"></textarea></label>
+            <label class="wb-field">办理说明<textarea class="wb-input" name="description" rows="2" maxlength="500" placeholder="填写当前进展或下一步"></textarea></label>
           </div>
         </section>
         <details class="wb-panel wb-registration"${hasRegistration ? ' open' : ''}>
@@ -75,20 +80,19 @@ document.addEventListener('DOMContentLoaded', () => {
         </details>
       </div>
       <section class="wb-panel wb-entry-summary" id="intake-review" tabindex="-1" aria-labelledby="create-summary">
-        <div class="wb-panel-head"><h2 id="create-summary">${W.icon('file', 17)} 建案摘要</h2></div>
+        <div class="wb-panel-head"><h2 id="create-summary">${W.icon('tasks', 17)} 建案核对</h2><a class="intake-edit-link" href="#create-basics">返回填写</a></div>
         <div class="wb-panel-body">
           <div class="wb-entry-preview">
-            <p class="wb-muted wb-small">商标名称</p><strong id="preview-brand" class="wb-wrap">待填写</strong>
+            <strong id="preview-brand" class="wb-wrap">待填写商标名称</strong>
+            <p class="wb-muted wb-small"><span id="preview-country"></span><span aria-hidden="true"> · </span><span id="preview-type"></span></p>
           </div>
+          <dl class="wb-key-values wb-review-dates">
+            <div><dt>官方绝限</dt><dd><span id="preview-deadline"></span><small id="preview-confirmation" hidden>待核定</small></dd></div>
+            <div><dt>内部期限</dt><dd id="preview-internal"></dd></div>
+          </dl>
           <dl class="wb-key-values wb-entry-preview-meta">
-            <div><dt>法域</dt><dd id="preview-country"></dd></div>
-            <div><dt>业务类型</dt><dd id="preview-type"></dd></div>
             <div><dt>负责人</dt><dd id="preview-owner"></dd></div>
             <div><dt>代理律所</dt><dd id="preview-firm"></dd></div>
-          </dl>
-          <dl class="wb-key-values wb-review-dates">
-            <div><dt>官方绝限</dt><dd id="preview-deadline"></dd></div>
-            <div><dt>内部期限</dt><dd id="preview-internal"></dd></div>
           </dl>
           <div class="wb-status" role="status" id="create-notice"></div>
           <p class="wb-small wb-muted wb-number-hint">内部案号在建案时生成。</p>
@@ -103,6 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const form = main.querySelector('#create-case');
   const notice = main.querySelector('#create-notice');
   let dirty = false;
+  let submitted = false;
   form.elements.statusCode.value = 'preparing';
   if (draft?.data) {
     Object.entries(draft.data).forEach(([name, value]) => {
@@ -114,15 +119,31 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateSummary() {
     const values = Object.fromEntries(new FormData(form));
     const summary = {
-      brand: values.brandName.trim() || '待填写', country: values.country,
+      brand: values.brandName.trim() || '待填写商标名称', country: values.country,
       type: businessTypes[values.businessTypeCode], owner: owners.get(values.responsibleUserId),
       firm: firms.find(firm => firm.id === values.lawFirmId)?.name || '暂不委托',
       deadline: values.officialDeadline || '未登记', internal: values.internalDeadline || '未登记'
     };
-    Object.entries(summary).forEach(([key, value]) => { main.querySelector('#preview-' + key).textContent = value; });
+    Object.entries(summary).forEach(([key, value]) => {
+      const field = main.querySelector('#preview-' + key);
+      if (field.textContent !== value) field.textContent = value;
+    });
+    main.querySelector('#preview-confirmation').hidden = !values.officialDeadline;
   }
 
-  form.addEventListener('input', () => { dirty = true; updateSummary(); });
+  function clearError(control) {
+    if (!control.hasAttribute('aria-invalid')) return;
+    control.removeAttribute('aria-invalid');
+    control.removeAttribute('aria-describedby');
+    control.parentElement.querySelector('.intake-error')?.remove();
+    W.notify(notice, '');
+  }
+  form.addEventListener('input', event => {
+    dirty = true;
+    clearError(event.target);
+    if (event.target.name === 'officialDeadline') clearError(form.elements.internalDeadline);
+    updateSummary();
+  });
   main.querySelector('#save-case-draft').addEventListener('click', () => {
     const key = draftKey || 'case-draft-' + DataService.generateId('new');
     const saved = DataService.saveDraft(key, Object.fromEntries(new FormData(form)));
@@ -138,12 +159,28 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   function report(field, message) {
+    const control = form.elements[field];
+    clearError(control);
+    const error = document.createElement('span');
+    error.className = 'intake-error';
+    error.id = 'error-' + field;
+    error.textContent = message;
+    control.parentElement.append(error);
+    control.setAttribute('aria-invalid', 'true');
+    control.setAttribute('aria-describedby', error.id);
     W.notify(notice, message, 'error');
-    form.elements[field].focus();
+    control.focus();
   }
 
+  form.addEventListener('invalid', event => {
+    event.preventDefault();
+    if (event.target === form.querySelector(':invalid')) {
+      report(event.target.name, event.target.name === 'brandName' ? '请填写商标名称。' : event.target.validationMessage);
+    }
+  }, true);
   form.addEventListener('submit', event => {
     event.preventDefault();
+    if (submitted) return;
     const values = Object.fromEntries(new FormData(form));
     const brandName = values.brandName.trim();
     const officialDeadline = values.officialDeadline;
@@ -180,6 +217,8 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     dirty = false;
+    submitted = true;
+    form.querySelector('[type="submit"]').disabled = true;
     location.replace(W.url('case-detail.html', { id: record.id, from: back, created: '1' }));
   });
 

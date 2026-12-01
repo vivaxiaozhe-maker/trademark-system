@@ -27,14 +27,14 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="wb-panel wb-metrics wb-license-metrics" id="license-metrics" role="group" aria-label="按审批状态筛选"></div>
     <div class="wb-asset-grid">
       <section class="wb-panel" aria-labelledby="license-list-title">
+        <div class="wb-panel-head"><h2 class="wb-result" id="license-list-title">${internal?'内部':'外部'}授权清单</h2>
+          <span class="wb-small wb-muted" id="license-count" role="status"></span>
+          <button class="wb-btn wb-btn-small" id="license-export" type="button">${W.icon('download',14)} 导出清单</button></div>
         <div class="wb-filter wb-asset-tools wb-brand-toolbar" role="search">
           <label class="wb-search">${W.icon('search')}<span class="wb-sr">搜索编号、品牌或被授权方</span>
             <input name="q" type="search" autocomplete="off" placeholder="搜索编号、品牌或被授权方…" maxlength="100"></label>
           <label class="wb-inline-select">品牌<select name="brand" class="wb-input">${option('','全部品牌')}${brandOptions}</select></label>
         </div>
-        <div class="wb-panel-head"><h2 class="wb-result" id="license-list-title">${internal?'内部':'外部'}授权清单</h2>
-          <span class="wb-small wb-muted" id="license-count" role="status"></span>
-          <button class="wb-btn wb-btn-small" id="license-export" type="button">${W.icon('download',14)} 导出清单</button></div>
         <div id="license-list"></div>
       </section>
       <section class="wb-panel wb-asset-detail wb-brand-detail" id="license-detail" aria-labelledby="license-detail-title" hidden></section>

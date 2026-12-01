@@ -77,12 +77,12 @@ document.addEventListener('DOMContentLoaded', () => {
   function queryBills() {
     const status = Object.hasOwn(F.billStates, params.get('status')) ? params.get('status') : '';
     content.innerHTML = `<section class="wb-panel" aria-labelledby="ledger-title">
+      <div class="wb-panel-head"><h2 class="wb-result" id="ledger-title">费用账单</h2><span class="wb-small wb-muted" id="ledger-count" role="status"></span>
+        <button class="wb-btn wb-btn-small" id="ledger-export" type="button">${W.icon('download', 14)} 导出 CSV</button></div>
       <div class="wb-filter wb-toolbar" role="search">
         <label class="wb-search">${W.icon('search')}<span class="wb-sr">搜索费用账单</span><input name="q" type="search" autocomplete="off" placeholder="搜索费用、商标或案号…" maxlength="100"></label>
         <label class="wb-inline-select">状态<select class="wb-input" name="status">${option('', '全部状态')}${Object.entries(F.billStates).map(([key, [label]]) => option(key, label)).join('')}</select></label>
-      </div>
-      <div class="wb-panel-head"><h2 class="wb-result" id="ledger-title">费用账单</h2><span class="wb-small wb-muted" id="ledger-count" role="status"></span>
-        <button class="wb-btn wb-btn-small" id="ledger-export" type="button">${W.icon('download', 14)} 导出 CSV</button></div><div id="ledger-table"></div></section>`;
+      </div><div id="ledger-table"></div></section>`;
     const search = content.querySelector('input');
     const select = content.querySelector('select');
     const download = content.querySelector('#ledger-export');
@@ -113,10 +113,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     content.innerHTML = `<div class="wb-fin-split">
       <section class="wb-panel" aria-labelledby="fee-queue-title">
+        <div class="wb-panel-head"><h2 class="wb-result" id="fee-queue-title">待审批列表</h2><span class="wb-small wb-muted" id="fee-queue-count" role="status"></span></div>
         <div class="wb-filter wb-toolbar" role="search">
           <label class="wb-search">${W.icon('search')}<span class="wb-sr">搜索费用申请</span><input name="q" type="search" autocomplete="off" placeholder="搜索申请单号、标题或案号…" maxlength="100"></label>
           <label class="wb-inline-select">状态<select class="wb-input" name="status">${Object.entries(statuses).map(([id,label]) => option(id,label)).join('')}</select></label>
-        </div><div class="wb-panel-head"><h2 class="wb-result" id="fee-queue-title">待审批列表</h2><span class="wb-small wb-muted" id="fee-queue-count" role="status"></span></div>
+        </div>
         <div id="fee-queue"></div>
       </section>
       <section class="wb-panel" id="fee-application-detail" aria-labelledby="fee-detail-title" hidden></section></div>`;

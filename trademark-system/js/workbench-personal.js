@@ -35,15 +35,15 @@ document.addEventListener('DOMContentLoaded', () => {
     ${isDrafts ? '' : '<div id="personal-metrics" class="wb-panel wb-metrics wb-record-metrics" role="group" aria-label="按完成时间筛选"></div>'}
     <div class="${isDrafts ? '' : 'wb-record-grid'}">
       <section class="wb-panel" aria-labelledby="record-list-title">
+        <div class="wb-panel-head">
+          <h2 class="wb-result" id="record-list-title">${isDrafts ? '建案草稿' : '办理记录'}</h2>
+          <span class="wb-small wb-num wb-muted" id="record-count" role="status"></span>
+        </div>
         <div class="wb-filter wb-record-filter" role="search">
           <label class="wb-search">${W.icon('search')}<span class="wb-sr">${searchLabel}</span>
             <input id="record-query" name="q" type="search" maxlength="100" placeholder="${searchLabel}…" autocomplete="off" spellcheck="false">
           </label>
           ${isDrafts ? '<span class="wb-muted wb-small">按最近保存排序</span>' : '<span class="wb-muted wb-small">最近完成优先</span>'}
-        </div>
-        <div class="wb-panel-head">
-          <h2 class="wb-result" id="record-list-title">${isDrafts ? '建案草稿' : '办理记录'}</h2>
-          <span class="wb-small wb-num wb-muted" id="record-count" role="status"></span>
         </div>
         <div id="record-list"></div>
       </section>

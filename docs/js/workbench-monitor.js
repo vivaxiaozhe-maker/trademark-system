@@ -24,13 +24,13 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="wb-panel wb-metrics wb-assets-metrics" id="monitor-metrics" role="group" aria-label="按复核状态筛选"></div>
       <div class="wb-asset-grid">
         <section class="wb-panel" aria-labelledby="monitor-list-title">
+          <div class="wb-panel-head"><h2 id="monitor-list-title" class="wb-result">预警清单</h2><span class="wb-small wb-muted wb-num" id="monitor-count" role="status"></span></div>
           <div class="wb-filter wb-asset-tools" role="search" aria-label="筛选监测预警">
             <label class="wb-search">${W.icon('search')}<span class="wb-sr">搜索商标、申请号或申请人</span>
               <input id="monitor-query" name="q" type="search" placeholder="搜索商标、申请号或申请人…" maxlength="100" autocomplete="off" spellcheck="false"></label>
             <label class="wb-inline-select"><span class="wb-sr">风险等级</span><select id="monitor-risk" class="wb-input" name="risk"><option value="">全部风险</option>
               ${Object.entries(risks).map(([key, [label]]) => `<option value="${key}">${label}</option>`).join('')}</select></label>
           </div>
-          <div class="wb-panel-head"><h2 id="monitor-list-title" class="wb-result">预警清单</h2><span class="wb-small wb-muted wb-num" id="monitor-count" role="status"></span></div>
           <div id="monitor-results"></div>
         </section>
         <section class="wb-panel wb-asset-detail" id="monitor-detail" aria-labelledby="monitor-detail-title" hidden></section>

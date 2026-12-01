@@ -30,6 +30,23 @@ const DataService = (function() {
 
   const CURRENT_VERSION = '2.5';
   const CURRENT_USER = Object.freeze({ id: 'zhang', name: 'Missy' });
+  const DEMO_FIRM_USER = Object.freeze({ id: 'wu-firm', name: '吴律所', firmId: 'jincheng' });
+  const DEMO_ROLE_KEY = 'tm_demo_role';
+
+  function getDemoActor() {
+    try {
+      if (sessionStorage.getItem(DEMO_ROLE_KEY) === 'firm') return DEMO_FIRM_USER;
+    } catch {}
+    return CURRENT_USER;
+  }
+
+  function setDemoRole(role) {
+    if (role !== 'legal' && role !== 'firm') return false;
+    try {
+      sessionStorage.setItem(DEMO_ROLE_KEY, role);
+      return true;
+    } catch { return false; }
+  }
   const STAFF_ROLES = Object.freeze({
     legal_manager: { name: '高级法务经理', kind: 'internal', scope: '全部案卷', description: '统筹商标案件和律所协作。', permissions: [['案件管理', '建案、分派与复核'], ['律所协作', '审阅回传材料'], ['费用中心', '提交及部门审批'], ['决策与报告', '查看及生成报告']] },
     legal: { name: '法务专员', kind: 'internal', scope: '本部门案卷', description: '办理日常案件与证据材料。', permissions: [['案件管理', '办理本部门案卷'], ['律所协作', '查阅回传材料'], ['费用中心', '提交费用申请']] },
@@ -826,21 +843,140 @@ const DataService = (function() {
     return prefix + String(sequence).padStart(4, '0');
   }
 
+  function canReviewCase(record) {
+    if (!record || record.enabled === false || getDemoActor().firmId) return false;
+    return record.responsibleUserId ? record.responsibleUserId === CURRENT_USER.id : record.responsibleUser === CURRENT_USER.name;
+  }
+
+  function canOpenFirmCase(record) {
+    const actor = getDemoActor();
+    if (!actor.firmId || !record || record.enabled === false) return false;
+    const firm = resolveCaseLawFirm(record);
+    return firm?.id === actor.firmId && firm.status === 'active';
+  }
+
+  function getCaseDocuments(record) {
+    const documents = record?.documents || [];
+    const actor = getDemoActor();
+    if (!actor.firmId) return documents;
+    if (!canOpenFirmCase(record)) return [];
+    return documents.filter(document => document.sharedWithFirmId === actor.firmId ||
+      (document.source === 'lawfirm-return' && document.firmId === actor.firmId));
+  }
+
+  function getDeadlineSources(record) {
+    return (record?.documents || []).filter(document => document.type === 'official' || document.typeLabel === '官文');
+  }
+
+  function getOfficialDeadline(record) {
+    const date = String(record?.officialDeadline || '');
+    if (!Number.isFinite(daysBetween(date, date))) return { date: '', state: 'missing' };
+    const confirmation = record.deadlineConfirmations?.at(-1);
+    return confirmation?.date === date && getDeadlineSources(record).some(document => document.id === confirmation.sourceId)
+      ? { date, state: 'confirmed', confirmation }
+      : { date, state: 'pending' };
+  }
+
+  function confirmOfficialDeadline(caseId, values) {
+    const record = casesCRUD.getById(caseId);
+    if (!canReviewCase(record)) return null;
+    const { sourceId, receivedOn, date, previousId = '', shareSource = false } = values;
+    const reason = String(values.reason || '').trim();
+    const source = getDeadlineSources(record).find(document => document.id === sourceId);
+    const history = record.deadlineConfirmations || [];
+    const previous = history.at(-1);
+    if (!source || previousId !== (previous?.id || '') || !Number.isFinite(daysBetween(receivedOn, date)) ||
+        receivedOn > getToday() || receivedOn > date ||
+        (record.internalDeadline && record.internalDeadline > date) || reason.length > 500 ||
+        (previous && !reason)) return null;
+    const confirmation = {
+      id: generateId('limit'), date, receivedOn, sourceId, sourceName: source.name,
+      actor: CURRENT_USER.name, actorId: CURRENT_USER.id, confirmedAt: new Date().toISOString(), reason
+    };
+    const event = {
+      id: confirmation.id, title: previous ? '修订官方绝限' : '核定官方绝限', date: getToday(),
+      actor: confirmation.actor, at: confirmation.confirmedAt, status: 'completed', sourceDocumentId: source.id,
+      detail: [previous ? previous.date + ' → ' + date : date, source.name, reason].filter(Boolean).join(' · ')
+    };
+    const firm = shareSource && resolveCaseLawFirm(record);
+    return casesCRUD.update(caseId, {
+      officialDeadline: date, deadlineConfirmations: [...history, confirmation],
+      timeline: [...(record.timeline || []), event],
+      ...(firm?.status === 'active' ? {
+        documents: record.documents.map(document => document.id === source.id
+          ? { ...document, sharedWithFirmId: firm.id } : document)
+      } : {})
+    });
+  }
+
   function addCaseDocument(caseId, document) {
     const record = casesCRUD.getById(caseId);
     if (!record || !document.id || !document.name) return null;
     const documents = record.documents || [];
     if (documents.some(item => item.id === document.id)) return null;
-    const version = documents.filter(item => item.name === document.name && item.firmId === document.firmId).length + 1;
+    const version = document.reviewSeriesId ? document.version
+      : documents.filter(item => item.name === document.name && item.firmId === document.firmId).length + 1;
     const saved = { ...document, uploadDate: getToday(), version };
     const manual = saved.source === 'manual';
     const event = {
       id: 'tl-' + document.id, title: manual ? '归档文档' : '律所回传材料', date: saved.uploadDate,
-      actor: manual ? CURRENT_USER.name : saved.firmName, status: 'completed', detail: saved.name
+      actor: manual ? CURRENT_USER.name : saved.submittedBy || saved.firmName, status: 'completed',
+      ...(saved.submittedAt ? { at: saved.submittedAt, sourceDocumentId: saved.id } : {}),
+      detail: saved.reviewSeriesId ? saved.name + ' · v' + version : saved.name
     };
     return casesCRUD.update(caseId, {
       documents: [...documents, saved], timeline: [...(record.timeline || []), event]
     }) ? saved : null;
+  }
+
+  function getLatestFirmSubmissions(record) {
+    const firm = record && resolveCaseLawFirm(record);
+    if (firm?.status !== 'active') return [];
+    const documents = getCaseDocuments(record).filter(document => document.reviewSeriesId && document.firmId === firm.id);
+    const newest = new Map();
+    for (const document of documents) {
+      const current = newest.get(document.reviewSeriesId);
+      if (!current || current.version < document.version) newest.set(document.reviewSeriesId, document);
+    }
+    return [...newest.values()].sort((a, b) => String(b.submittedAt || '').localeCompare(String(a.submittedAt || '')));
+  }
+
+  function submitFirmDocument(caseId, document, previousId = '') {
+    const record = casesCRUD.getById(caseId);
+    const actor = getDemoActor();
+    if (!record || record.enabled === false || (actor.firmId && !canOpenFirmCase(record))) return null;
+    const firm = resolveCaseLawFirm(record);
+    if (!firm || firm.status !== 'active' || !document.fileKey || !document.typeLabel) return null;
+    const previous = previousId && getLatestFirmSubmissions(record).find(item => item.id === previousId);
+    if (previousId && (!previous || previous.status !== 'returned' || previous.firmId !== firm.id)) return null;
+    return addCaseDocument(caseId, {
+      ...document, type: 'lawfirm', source: 'lawfirm-return', status: 'pending_review',
+      firmId: firm.id, firmName: firm.name,
+      submittedBy: actor.firmId ? actor.name : actor.name + '（代登记）',
+      submittedById: actor.id, submittedAt: new Date().toISOString(),
+      reviewSeriesId: previous ? previous.reviewSeriesId : document.id,
+      previousVersionId: previous ? previous.id : '',
+      version: previous ? previous.version + 1 : 1
+    });
+  }
+
+  function reviewFirmDocument(caseId, documentId, outcome, value) {
+    const record = casesCRUD.getById(caseId);
+    if (!canReviewCase(record) || !['accepted', 'returned'].includes(outcome)) return null;
+    const target = getLatestFirmSubmissions(record).find(document => document.id === documentId);
+    const note = String(value || '').trim();
+    if (!target || target.status !== 'pending_review' || (outcome === 'returned' && !note) || note.length > 500) return null;
+    const review = { actor: CURRENT_USER.name, actorId: CURRENT_USER.id, at: new Date().toISOString(), note };
+    const event = {
+      id: 'review-' + target.id, title: outcome === 'accepted' ? '接收律所材料' : '退回律所材料',
+      status: 'completed', date: getToday(), actor: review.actor, at: review.at, sourceDocumentId: target.id,
+      detail: [target.name, 'v' + target.version, note].filter(Boolean).join(' · ')
+    };
+    const next = { ...target, status: outcome, review };
+    return casesCRUD.update(caseId, {
+      documents: record.documents.map(document => document.id === documentId ? next : document),
+      timeline: [...(record.timeline || []), event]
+    }) ? next : null;
   }
 
   function getCases(filters = {}) {
@@ -1145,11 +1281,31 @@ const DataService = (function() {
     });
   }
 
+  function taskActivity(task, action, note) {
+    return [...(task.activity || []), {
+      id: generateId('task-log'), action, title: task.title, actor: CURRENT_USER.name,
+      date: getToday(), at: new Date().toISOString(), note
+    }];
+  }
+
   function completeTodo(id, note) {
+    const task = todosCRUD.getById(id);
+    if (!task || getDemoActor().firmId) return null;
+    if (task.status === 'completed') return task;
+    const completionNote = note === undefined ? task.note || '' : note;
     return todosCRUD.update(id, {
-      ...(note === undefined ? {} : { note }),
+      note: completionNote, activity: taskActivity(task, 'completed', completionNote),
       status: 'completed', statusLabel: '已完成', completedAt: getToday(),
       completedTimestamp: new Date().toISOString(), completedById: CURRENT_USER.id, completedBy: CURRENT_USER.name
+    });
+  }
+
+  function reopenTodo(id) {
+    const task = todosCRUD.getById(id);
+    if (task?.status !== 'completed' || getDemoActor().firmId) return null;
+    return todosCRUD.update(id, {
+      status: 'pending', statusLabel: '待处理', completedAt: '', completedTimestamp: '', completedById: '', completedBy: '',
+      activity: taskActivity(task, 'reopened', task.note || '')
     });
   }
 
@@ -1521,6 +1677,8 @@ const DataService = (function() {
     NICE_CLASS_NAMES,
     STATUS_MAP,
     CURRENT_USER,
+    getDemoActor,
+    setDemoRole,
     FEE_APPLICATION_TYPES,
     FEE_TYPES,
     FEE_CURRENCIES,
@@ -1546,6 +1704,15 @@ const DataService = (function() {
     getCaseDrafts,
     nextCaseNumber,
     addCaseDocument,
+    canReviewCase,
+    canOpenFirmCase,
+    getCaseDocuments,
+    getDeadlineSources,
+    getOfficialDeadline,
+    confirmOfficialDeadline,
+    getLatestFirmSubmissions,
+    submitFirmDocument,
+    reviewFirmDocument,
     updateCase: casesCRUD.update,
     deleteCase: casesCRUD.delete,
     batchSetCaseEnabled,
@@ -1577,6 +1744,7 @@ const DataService = (function() {
     createTodo: todosCRUD.create,
     updateTodo: todosCRUD.update,
     completeTodo,
+    reopenTodo,
     deleteTodo: todosCRUD.delete,
 
     // 费用

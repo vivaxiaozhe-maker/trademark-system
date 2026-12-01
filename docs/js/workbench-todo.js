@@ -8,25 +8,31 @@ document.addEventListener('DOMContentLoaded', () => {
   const order = Object.keys(priorities);
   const taskTypes = ['案件处理', '费用审批', '文件批注', '风险评估', '预算编制', '证据管理', '服务评价', '监测报告'];
   const requested = W.taskFor(params.get('task'));
-  const filters = {
-    case: params.get('case') || '',
-    task: requested ? String(requested.id) : '',
-    status: Object.hasOwn(statuses, params.get('status')) ? params.get('status') : W.isComplete(requested || {}) ? 'completed' : 'open',
-    q: params.get('q') || '',
-    type: params.get('type') || '',
-    sort: Object.hasOwn(sorts, params.get('sort')) ? params.get('sort') : 'due',
-    from: W.returnLink(params.get('from'), '')
-  };
+  function readFilters(query) {
+    const task = W.taskFor(query.get('task'));
+    return {
+      case: query.get('case') || '',
+      task: String(task?.id || ''),
+      status: Object.hasOwn(statuses, query.get('status')) ? query.get('status') : task && W.isComplete(task) ? 'completed' : 'open',
+      q: query.get('q') || '',
+      type: query.get('type') || '',
+      sort: Object.hasOwn(sorts, query.get('sort')) ? query.get('sort') : 'due',
+      from: W.returnLink(query.get('from'), '')
+    };
+  }
+  const filters = readFilters(params);
+  const compact = matchMedia('(max-width: 960px)');
+  let processing = Boolean(requested) && params.get('view') !== 'queue';
   const drafts = new Map();
   let visible = [];
   let selectedTask = null;
 
   const origin = filters.from;
   const originPage = W.pageName(origin);
-  W.renderShell('todo.html', [...(origin ? [[W.pageLabel(origin), origin]] : []), ['待办事项']]);
+  if (!W.renderShell('todo.html', [...(origin ? [[W.pageLabel(origin), origin]] : []), ['待办事项']])) return;
   main.innerHTML = `
     <div class="wb-head">
-      <div><h1>待办事项</h1></div>
+      <h1>待办事项</h1>
       <div class="wb-actions">
         ${origin ? `<a class="wb-btn" href="${W.e(origin)}">返回${W.e(W.pageLabel(origin))}</a>` : ''}
         <button class="wb-btn" id="export-tasks" type="button">${W.icon('download')} 导出结果</button>
@@ -36,7 +42,13 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="wb-status" id="task-notice" role="status" aria-live="polite"></div>
     <div class="wb-panel wb-metrics" id="task-metrics" role="group" aria-label="按处理状态筛选"></div>
     <div class="wb-task-grid">
-      <section class="wb-panel" aria-labelledby="task-list-title">
+      <section class="wb-panel folio-ledger" aria-labelledby="task-list-title">
+        <div class="wb-panel-head">
+          <h2 class="wb-result" id="task-list-title" tabindex="-1">${W.icon('tasks', 18)}任务清单</h2><span class="wb-muted wb-small wb-num" id="task-count" role="status"></span>
+          <label class="wb-inline-select">排序<select name="sort" class="wb-input" id="task-sort">
+            ${Object.entries(sorts).map(([key, label]) => `<option value="${key}">${label}</option>`).join('')}
+          </select></label>
+        </div>
         <div class="wb-filter" role="search" aria-label="任务筛选">
           <div class="wb-toolbar">
             <label class="wb-search">
@@ -46,12 +58,6 @@ document.addEventListener('DOMContentLoaded', () => {
             <label class="wb-inline-select"><span class="wb-sr">任务类型</span><select id="filter-task-type" class="wb-input" name="type"></select></label>
           </div>
           <div class="wb-active-filters" id="task-filter-context" hidden></div>
-        </div>
-        <div class="wb-panel-head">
-          <h2 class="wb-result" id="task-list-title">任务清单</h2><span class="wb-muted wb-small wb-num" id="task-count" role="status"></span>
-          <label class="wb-inline-select">排序<select name="sort" class="wb-input" id="task-sort">
-            ${Object.entries(sorts).map(([key, label]) => `<option value="${key}">${label}</option>`).join('')}
-          </select></label>
         </div>
         <div id="task-results"></div>
       </section>
@@ -81,6 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const sort = main.querySelector('#task-sort');
   const results = main.querySelector('#task-results');
   const panel = main.querySelector('#task-panel');
+  const grid = main.querySelector('.wb-task-grid');
   const context = main.querySelector('#task-filter-context');
   const dialog = main.querySelector('#task-dialog');
   const createForm = main.querySelector('#new-task-form');
@@ -121,7 +128,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function row(task) {
     const associated = lookupCase(task.caseId);
-    const chosen = task === selectedTask;
+    const chosen = task === selectedTask && (!compact.matches || processing);
     return `<li class="wb-task-row${chosen ? ' is-selected' : ''}">
       <div>
         <p class="wb-task-title wb-strong wb-wrap">${W.e(task.title)}</p>
@@ -130,12 +137,12 @@ document.addEventListener('DOMContentLoaded', () => {
           ${associated ? `<a class="wb-mono" translate="no" href="${W.e(W.caseHref(associated.id, W.currentLink()))}">${W.e(associated.id)}</a>` : ''}
         </div>
       </div>
-      <div class="wb-queue-assignee wb-wrap"><span class="wb-assignee-label">负责人</span> ${W.e(task.assignee || '未分配')}</div>
       <div class="wb-queue-deadline">
         ${W.isComplete(task) ? '<span class="wb-small wb-muted">完成日期</span>' : '<span class="wb-sr">待办截止</span>'}
         ${W.dateMarkup(W.isComplete(task) ? task.completedAt : task.deadline, { completed: W.isComplete(task) })}
       </div>
-      <button type="button" class="wb-btn wb-btn-quiet wb-btn-small" data-open-task="${W.e(task.id)}" aria-label="${W.isComplete(task) ? '查看 ' : '办理 '}${W.e(task.title)}" aria-controls="task-panel" aria-expanded="${chosen}">${W.isComplete(task) ? '查看' : '办理'}</button>
+      <div class="wb-queue-assignee wb-wrap"><span class="wb-assignee-label">负责人</span> ${W.e(task.assignee || '未分配')}</div>
+      <button type="button" class="wb-btn wb-btn-quiet wb-btn-small" data-open-task="${W.e(task.id)}" aria-label="${W.isComplete(task) ? '查看 ' : '办理 '}${W.e(task.title)}" aria-controls="task-panel" aria-expanded="${chosen}">${W.isComplete(task) ? '查看' : '办理'} ${W.icon('chevron', 14)}</button>
     </li>`;
   }
 
@@ -151,24 +158,27 @@ document.addEventListener('DOMContentLoaded', () => {
     panel.innerHTML = `
       <div class="wb-panel-head">
         <div class="wb-task-panel-title">
-          <div class="wb-title-line"><span class="wb-processing-label">${W.icon('tasks', 16)} 任务办理</span>${W.taskStatus(task)}<span class="wb-small wb-muted">${W.e(priority)}优先级</span></div>
+          <div class="slip-heading"><span class="wb-processing-label">${W.icon('tasks', 16)} 任务办理</span>
+            <button type="button" class="wb-back-to-queue" data-back-to-queue>${W.icon('arrow', 14)} 返回任务清单</button></div>
           <h2 id="task-detail-title" class="wb-wrap">${W.e(task.title)}</h2>
+          <div class="slip-meta">${W.taskStatus(task)}<span>${W.e(task.typeLabel || task.type || '未分类')}</span><span>${W.e(priority)}优先级</span></div>
         </div>
       </div>
       <div class="wb-panel-body">
+        <dl class="slip-facts">
+          <div><dt>待办截止</dt><dd>${W.dateMarkup(task.deadline, { completed })}</dd></div>
+          <div><dt>负责人</dt><dd class="wb-wrap">${W.e(task.assignee || '未分配')}</dd></div>
+        </dl>
         <div class="wb-task-panel-copy">
-          <div class="wb-processing-owner"><span>负责人</span><strong>${W.e(task.assignee || '未分配')}</strong><span>${W.e(task.typeLabel || task.type || '未分类')}</span></div>
-          ${linked ? `<a class="wb-data-link" href="${W.e(W.caseHref(linked.id, W.currentLink()))}">${W.icon('file', 15)} ${W.e(linked.brandName)} · ${W.e(linked.id)}</a>`
-            : `<p class="wb-muted wb-small">${task.caseId ? '关联案卷不在当前演示数据中。' : '独立任务'}</p>`}
-          <div class="wb-task-dates wb-deadline-pair">
-            <div class="wb-deadline-block"><p class="wb-small wb-strong">待办截止</p>${W.dateMarkup(task.deadline, { completed })}</div>
-            <div class="wb-deadline-block"><p class="wb-small wb-strong">官方绝限</p>${W.dateMarkup(linked?.officialDeadline, { href: linked && W.caseHref(linked.id, W.currentLink(), '#deadlines') })}</div>
-          </div>
+          ${linked ? `<dl class="slip-case">
+            <div><dt>关联案卷</dt><dd><a class="wb-data-link" href="${W.e(W.caseHref(linked.id, W.currentLink()))}">${W.e(linked.brandName)} <span class="wb-mono" translate="no">${W.e(linked.id)}</span>${W.icon('chevron', 13)}</a></dd></div>
+            <div><dt>官方绝限</dt><dd>${W.dateMarkup(linked.officialDeadline, { href: W.caseHref(linked.id, W.currentLink(), '#deadlines'), completed: true })}${W.officialState(linked)}</dd></div>
+          </dl>` : `<p class="slip-standalone">${task.caseId ? '关联案卷不在当前演示数据中。' : '独立任务'}</p>`}
           ${source ? `<a class="wb-data-link" href="${W.e((originPage === 'monitor.html' && new URL(origin, location.href).searchParams.get('alert') === source.id ? origin : W.url('monitor.html', { alert: source.id })))}">${W.icon('search', 15)} 查看来源预警</a>` : ''}
           ${task.description ? '<p class="wb-list-preserve wb-muted">' + W.e(task.description) + '</p>' : ''}
         </div>
         ${completed ? `<div class="wb-task-note">
-          <p class="wb-small wb-muted">完成于 ${W.e(task.completedAt || '未登记')}</p>
+          <p class="wb-small wb-muted">${task.completedBy ? W.e(task.completedBy) + ' · ' : ''}完成于 ${W.e(task.completedAt || '未登记')}</p>
           <p class="wb-list-preserve">${W.e(task.note || '未填写处理备注')}</p>
           <div class="wb-form-actions"><a class="wb-btn wb-btn-primary" href="${W.e(W.taskHref(task, W.currentLink()))}">查看已办记录 ${W.icon('arrow', 15)}</a><button class="wb-btn" type="button" data-task-action="reopen">恢复为待处理</button></div>
         </div>` : `
@@ -184,7 +194,6 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         </form>`}
         <div class="wb-status" id="task-panel-status" role="status"></div>
-        <button class="wb-btn wb-btn-quiet wb-back-to-queue" type="button" data-back-to-queue>返回所选任务</button>
       </div>`;
   }
 
@@ -198,7 +207,11 @@ document.addEventListener('DOMContentLoaded', () => {
     visible = items.filter(byStatus[filters.status]);
     selectedTask = visible.find(task => String(task.id) === filters.task) || (chooseFirst ? visible[0] : null);
     filters.task = String(selectedTask?.id || '');
-    W.replaceQuery({ ...filters, status: filters.status === 'open' ? '' : filters.status, sort: filters.sort === 'due' ? '' : filters.sort });
+    if (!selectedTask) processing = false;
+    grid.classList.toggle('is-processing', processing);
+    const query = { ...filters, status: filters.status === 'open' ? '' : filters.status,
+      sort: filters.sort === 'due' ? '' : filters.sort, view: compact.matches && !processing && selectedTask ? 'queue' : '' };
+    history.replaceState(history.state, '', W.url(location.pathname, query, location.hash));
     const linked = lookupCase(filters.case);
     context.hidden = !filters.case && !filters.q && !filters.type;
     context.innerHTML = `
@@ -208,25 +221,60 @@ document.addEventListener('DOMContentLoaded', () => {
       <button type="button" class="wb-btn wb-btn-quiet wb-btn-small" data-reset-task-filters>清除筛选</button>`;
     document.getElementById('task-count').textContent = visible.length + ' 项';
     document.getElementById('export-tasks').disabled = !visible.length;
-    results.innerHTML = visible.length ? `<div class="wb-queue-columns" aria-hidden="true"><span>事项／案卷</span><span>负责人</span><span>${filters.status === 'completed' ? '完成日期' : '待办截止'}</span><span>操作</span></div>
+    results.innerHTML = visible.length ? `<div class="wb-queue-columns" aria-hidden="true"><span>事项／案卷</span><span>${filters.status === 'completed' ? '完成日期' : '待办截止'}</span><span>负责人</span><span>操作</span></div>
       <ul class="wb-task-list">${visible.map(row).join('')}</ul>`
       : W.empty('没有匹配的任务', '可调整案卷、任务类型或处理状态。', '<button type="button" class="wb-btn" data-reset-task-filters>清除筛选</button>');
     renderPanel();
-    if (focusPanel && selectedTask) panel.focus({ preventScroll: false });
+    if (focusPanel && selectedTask) {
+      panel.focus({ preventScroll: true });
+      if (compact.matches) panel.scrollIntoView({ block: 'start', behavior: 'instant' });
+      else if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ block: 'nearest' });
+    }
   }
 
-  function applyFilters() { render({ chooseFirst: true }); }
+  function applyFilters() {
+    processing = false;
+    render({ chooseFirst: true });
+  }
+
+  function openProcessing(id) {
+    if (compact.matches && !processing) {
+      history.replaceState({ ...history.state, queueScroll: window.scrollY, queueTask: id }, '');
+      history.pushState({ fromQueue: true }, '');
+    }
+    processing = true;
+    filters.task = id;
+    render({ focusPanel: true });
+  }
+
+  function focusQueue() {
+    const state = history.state || {};
+    const buttons = [...results.querySelectorAll('[data-open-task]')];
+    const target = buttons.find(button => button.dataset.openTask === (state.queueTask || filters.task))
+      || buttons[0] || main.querySelector('#task-list-title');
+    if (Number.isFinite(state.queueScroll)) window.scrollTo({ top: state.queueScroll, behavior: 'instant' });
+    target.focus({ preventScroll: true });
+    const box = target.getBoundingClientRect();
+    if (box.bottom > innerHeight || box.top < 0) target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }
+
+  function backToQueue() {
+    if (history.state?.fromQueue) { history.back(); return; }
+    processing = false;
+    render({ chooseFirst: true });
+    focusQueue();
+  }
 
   function changeTask(action) {
     if (!selectedTask) return;
     const task = selectedTask;
-    const note = drafts.get(String(task.id)) ?? (task.note || '');
+    const note = (drafts.get(String(task.id)) ?? (task.note || '')).trim();
     const updates = { start: { status: 'in_progress', statusLabel: '处理中', note },
-      'save-note': { note },
-      reopen: { status: 'pending', statusLabel: '待处理', completedAt: '', completedTimestamp: '', completedById: '', completedBy: '', note }
+      'save-note': { note }
     }[action];
-    if (!updates && action !== 'complete') return;
-    const saved = action === 'complete' ? DataService.completeTodo(task.id, note) : DataService.updateTodo(task.id, updates);
+    if (!updates && action !== 'complete' && action !== 'reopen') return;
+    const saved = action === 'complete' ? DataService.completeTodo(task.id, note)
+      : action === 'reopen' ? DataService.reopenTodo(task.id) : DataService.updateTodo(task.id, updates);
     if (!saved) {
       W.notify(panel.querySelector('#task-panel-status'), '任务未保存，输入已保留。请检查浏览器存储设置后重试。', 'error');
       return;
@@ -274,6 +322,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     dialog.close();
     Object.assign(filters, { case: saved.caseId || '', task: String(saved.id), status: 'open', q: '', type: '' });
+    processing = true;
     setControls();
     W.refreshTaskCount();
     render({ focusPanel: true });
@@ -285,9 +334,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!button) return;
     const { metric, openTask, taskAction } = button.dataset;
     if (metric) { filters.status = metric; applyFilters(); }
-    if (openTask) { filters.task = openTask; render({ focusPanel: true }); }
+    if (openTask) openProcessing(openTask);
     if (taskAction) changeTask(taskAction);
-    if (button.hasAttribute('data-back-to-queue')) results.querySelector('.is-selected [data-open-task]')?.focus();
+    if (button.hasAttribute('data-back-to-queue')) backToQueue();
     if (button.id === 'new-task') openDialog();
     if (button.hasAttribute('data-close-dialog')) dialog.close();
     if (button.hasAttribute('data-reset-task-filters')) {
@@ -313,8 +362,8 @@ document.addEventListener('DOMContentLoaded', () => {
   main.addEventListener('input', event => {
     if (event.target.form?.id === 'task-process-form' && selectedTask) {
       const key = String(selectedTask.id);
-      if (event.target.value.trim() === (selectedTask.note || '')) drafts.delete(key);
-      else drafts.set(key, event.target.value.trim());
+      if (event.target.value === (selectedTask.note || '')) drafts.delete(key);
+      else drafts.set(key, event.target.value);
     }
   });
   window.addEventListener('beforeunload', event => {
@@ -323,7 +372,27 @@ document.addEventListener('DOMContentLoaded', () => {
   search.addEventListener('input', () => { filters.q = search.value; applyFilters(); });
   typeSelect.addEventListener('change', () => { filters.type = typeSelect.value; applyFilters(); });
   sort.addEventListener('change', () => { filters.sort = sort.value; applyFilters(); });
+  window.addEventListener('popstate', () => {
+    const query = W.query();
+    Object.assign(filters, readFilters(query));
+    processing = Boolean(filters.task) && query.get('view') !== 'queue';
+    setControls();
+    render({ chooseFirst: !processing, focusPanel: processing });
+    if (compact.matches && !processing) focusQueue();
+  });
+  compact.addEventListener('change', () => {
+    const wasInPanel = panel.contains(document.activeElement);
+    const editor = panel.querySelector('textarea');
+    const caret = editor && editor === document.activeElement ? [editor.selectionStart, editor.selectionEnd] : null;
+    if (wasInPanel) processing = true;
+    render({ chooseFirst: true, focusPanel: wasInPanel });
+    if (caret) {
+      const nextEditor = panel.querySelector('textarea');
+      nextEditor?.focus({ preventScroll: true });
+      nextEditor?.setSelectionRange(...caret);
+    }
+  });
   setControls();
-  render({ chooseFirst: !params.has('task'), focusPanel: Boolean(requested) && matchMedia('(max-width: 640px)').matches });
+  render({ chooseFirst: !params.has('task'), focusPanel: processing && compact.matches });
   if (params.has('task') && !selectedTask) W.notify(notice, '当前筛选范围内找不到指定任务。可清除筛选后重新查找。', 'error');
 });

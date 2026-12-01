@@ -13,11 +13,11 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="wb-status" id="cc-notice" role="status"></div>
     <div class="wb-panel wb-metrics wb-assets-metrics" id="cc-metrics" role="group" aria-label="按抄送状态筛选"></div>
     <section class="wb-panel" aria-labelledby="cc-list-title">
+      <div class="wb-panel-head"><h2 class="wb-result" id="cc-list-title">我的抄送</h2><span id="cc-count" class="wb-small wb-muted" role="status"></span></div>
       <div class="wb-filter wb-asset-tools wb-workflow-toolbar" role="search">
         <label class="wb-search">${W.icon('search')}<span class="wb-sr">搜索案号、商标或抄送人</span>
           <input name="q" type="search" placeholder="搜索案号、商标或抄送人…" autocomplete="off" maxlength="100"></label>
       </div>
-      <div class="wb-panel-head"><h2 class="wb-result" id="cc-list-title">我的抄送</h2><span id="cc-count" class="wb-small wb-muted" role="status"></span></div>
       <div id="cc-list"></div>
     </section>`;
   const input=main.querySelector('input');

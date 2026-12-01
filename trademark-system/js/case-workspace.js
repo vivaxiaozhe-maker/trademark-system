@@ -178,8 +178,31 @@ const CaseWorkspace = (() => {
     });
   }
 
+  function officialState(record) {
+    const { state } = DataService.getOfficialDeadline(record);
+    if (state === 'confirmed') return chip('已核定', 'positive');
+    if (state === 'pending') return chip('待核定', 'warning');
+    return '';
+  }
+
+  function materialState(document) {
+    const [label, tone] = {
+      pending_review: ['待复核', 'warning'], returned: ['已退回', 'danger'], accepted: ['已接收', 'positive']
+    }[document.status] || ['律所回传', 'info'];
+    return chip(label, tone);
+  }
+
   function renderShell(active, crumbs) {
-    const groups = [
+    const actor = DataService.getDemoActor();
+    const firmView = Boolean(actor.firmId);
+    const currentPage = location.pathname.split('/').pop();
+    const canSwitch = document.body.hasAttribute('data-pilot');
+    if (firmView && !['collab.html', 'case-detail.html'].includes(currentPage)) {
+      document.body.hidden = true;
+      location.replace(pageHref('collab.html'));
+      return false;
+    }
+    const groups = firmView ? [['律所协作', [['firm', 'collab.html', '我的受托案卷']]]] : [
       ['办理中心', [
         ['home', 'index.html', '工作台'],
         ['cases', 'cases.html', '案件管理'],
@@ -215,12 +238,13 @@ const CaseWorkspace = (() => {
       return `<a href="${e(target)}"${selected ? ' aria-current="page"' : ''}>${icon(key)}<span>${name}</span>${href === 'todo.html' ? '<span class="wb-nav-count" data-task-count></span>' : ''}</a>`;
     };
     const mark = '<span class="wb-mark" aria-hidden="true">mi</span>';
+    const brandHref = firmView ? pageHref('collab.html') : homeHref;
     const navigation = groups.map(([title, items]) =>
       `<div class="wb-nav-group"><p class="wb-nav-title">${title}</p>${items.map(link).join('')}</div>`).join('');
     const side = document.getElementById('workbench-sidebar');
     side.innerHTML = `
       <div class="wb-side-head">
-        <a class="wb-brand" href="${homeHref}">${mark} 商标管理系统</a>
+        <a class="wb-brand" href="${brandHref}">${mark} 商标管理系统</a>
         <button class="wb-btn wb-menu-toggle" type="button" aria-haspopup="dialog" aria-controls="wb-menu">${icon('menu')} 全部导航</button>
       </div>
       <nav class="wb-nav" aria-label="系统导航">${navigation}</nav>
@@ -273,18 +297,48 @@ const CaseWorkspace = (() => {
     desktopNav.addEventListener('scroll', rememberMenu, { passive: true });
     side.addEventListener('click', event => { if (event.target.closest('a')) rememberMenu(); });
     window.addEventListener('pagehide', rememberMenu);
-    window.addEventListener('pageshow', () => { restoreMenu(); refreshTaskCount(); });
+    window.addEventListener('pageshow', event => {
+      if (event.persisted && actor.id !== DataService.getDemoActor().id) {
+        location.reload();
+        return;
+      }
+      restoreMenu();
+      refreshTaskCount();
+    });
     restoreMenu();
-    const trail = (active === 'index.html' || pageName(crumbs[0]?.[1]) === 'index.html' ? crumbs : [['工作台', homeHref], ...crumbs]).map(([name, href]) => {
+    const trailItems = firmView || active === 'index.html' || pageName(crumbs[0]?.[1]) === 'index.html'
+      ? crumbs : [['工作台', homeHref], ...crumbs];
+    const trail = trailItems.map(([name, href]) => {
       return href ? `<a href="${e(href)}">${e(name)}</a>` : `<span aria-current="page">${e(name)}</span>`;
     }).join(icon('chevron', 12));
-    document.getElementById('workbench-header').innerHTML = `
+    const header = document.getElementById('workbench-header');
+    header.innerHTML = `
       <nav class="wb-crumbs" aria-label="当前位置">${trail}</nav>
       <div class="wb-top-meta">
         <span class="wb-demo">演示数据</span>
-        <span class="wb-person"><span class="wb-avatar" aria-hidden="true">M</span> ${e(DataService.CURRENT_USER.name)}</span>
+        <span class="wb-person"><span class="wb-avatar" aria-hidden="true">${firmView ? '吴' : 'M'}</span>
+          ${e(actor.name)}${canSwitch ? ' · ' + (firmView ? '律所' : '法务') : ''}</span>
+        ${canSwitch ? `<button class="wb-btn wb-role-toggle" type="button" id="switch-demo-role"
+          aria-label="${firmView ? '切换到内部法务视角' : '切换到律所视角'}">${firmView ? '法务视角' : '律所视角'}</button>
+          <span class="wb-sr" id="demo-role-notice" role="status"></span>` : ''}
       </div>`;
+    header.querySelector('#switch-demo-role')?.addEventListener('click', () => {
+      const params = query();
+      const caseId = currentPage === 'case-detail.html' ? params.get('id') : params.get('case');
+      if (!DataService.setDemoRole(firmView ? 'legal' : 'firm')) {
+        notify(header.querySelector('#demo-role-notice'), '无法切换视角，请检查浏览器存储设置。', 'error');
+        return;
+      }
+      if (firmView && caseId) {
+        location.replace(url(pageHref('case-detail.html'), { id: caseId, from: url('collab.html', { case: caseId }) }, '#materials'));
+        return;
+      }
+      const submittedCase = caseId && DataService.getCaseById(caseId);
+      const allowed = submittedCase && DataService.canOpenFirmCase(submittedCase);
+      location.replace(url(pageHref('collab.html'), { case: allowed ? caseId : '' }));
+    });
     refreshTaskCount();
+    return true;
   }
 
   function downloadCsv(name, headings, rows) {
@@ -305,6 +359,6 @@ const CaseWorkspace = (() => {
   return {
     e, icon, query, searchText, compareText, uniqueValues, allCases, allTasks, taskFor, relatedTasks, isComplete, openCount,
     url, pageHref, currentLink, pageName, pageLabel, returnLink, navSection, caseHref, taskHref, replaceQuery, deadlineInfo, dateMarkup, chip, caseStatus, taskStatus,
-    thumb, empty, notify, metrics, options, dateSort, renderShell, refreshTaskCount, downloadCsv
+    thumb, empty, notify, metrics, options, dateSort, renderShell, refreshTaskCount, downloadCsv, officialState, materialState
   };
 })();

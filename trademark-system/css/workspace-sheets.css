@@ -1,0 +1,98 @@
+.wb-main { --accent: var(--folio-blue); --accent-hover: #18395d; --accent-soft: #e8eff5; --register-rule: var(--folio-line); --radius: 4px; color: var(--folio-ink); }
+.wb-main .wb-head { align-items: center; margin-bottom: 12px; gap: 7px 14px; }
+.wb-main .wb-head h1 { font-size: 24px; color: var(--folio-ink); }
+.wb-main .wb-subtitle { margin-top: 2px; font-size: 13px; }
+.wb-main :is(.wb-btn,.wb-input,.wb-search,.wb-steps,.wb-steps button) { border-radius: 4px; }
+.wb-main :is(input,textarea) { caret-color: var(--folio-blue); }
+.wb-main :is(section,form,details).wb-panel {
+  border: 1px solid var(--folio-line); border-top: 2px solid #344e6e; border-radius: 4px;
+  background: var(--folio-paper); box-shadow: var(--folio-shadow);
+}
+.wb-main .wb-panel > .wb-panel-head { min-height: 43px; padding: 7px 15px; border-color: var(--folio-line); border-radius: 0; background: transparent; }
+.wb-main .wb-panel-head h2 { color: var(--folio-ink); font-size: 16px; font-weight: 650; }
+.wb-main .wb-panel-head > [role="status"] { margin-inline-end: auto; padding: 0 0 0 8px; border-inline-start: 1px solid var(--folio-line); border-radius: 0; background: none; color: var(--folio-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.wb-main .wb-panel-head > .wb-result { margin-inline-end: 0; }
+.wb-main .wb-panel > .wb-filter { padding: 8px 14px; border-radius: 0; background: #f6f7f6; border-block-end: 1px solid var(--folio-line); }
+.wb-main .wb-steps { background: #e8ecef; }
+.wb-main .wb-steps button[aria-pressed="true"] { background: var(--folio-paper); border-color: #b9c7d4; }
+.wb-main .wb-panel .wb-table thead th, .wb-main :is(.wb-draft-columns,.wb-org-columns,.wb-license-columns,.wb-seal-columns) {
+  padding-block: 7px; color: var(--folio-muted); background: #f1f4f3; border-bottom: 1px solid var(--folio-line); font-weight: 560;
+}
+.wb-main .wb-table tbody tr + tr, .wb-main :is(.wb-asset-list,.wb-record-list,.wb-fin-queue) > li + li { border-color: #dbe0e3; }
+.wb-main .wb-table tbody tr:hover { background: #eef2f5; }
+.wb-main :is(.wb-asset-row,.wb-record-row,.wb-fin-record) { background: transparent; }
+.wb-main .wb-asset-list li:last-child .wb-asset-row { border-radius: 0 0 3px 3px; }
+.wb-main :is(.wb-asset-row,.wb-record-row,.wb-fin-record):hover { background: #f0f3f5; }
+.wb-main :is(.wb-asset-row,.wb-record-row,.wb-fin-record)[aria-pressed="true"] { background: #e8eff4; box-shadow: inset 3px 0 #45617f; }
+.wb-main :is(.wb-record-icon,.wb-org-monogram,.wb-asset-row .wb-thumb,.wb-case-cell .wb-thumb) { border-radius: 3px; }
+.wb-main .wb-metrics[role="group"] { margin-bottom: 12px; background: transparent; border: 0; box-shadow: none; }
+.wb-main .wb-metrics .wb-metric {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 4px 9px;
+  gap: 6px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent;
+}
+.wb-main .wb-metrics .wb-metric-label { font-weight: 570; }
+.wb-main .wb-metrics .wb-metric-value { background: transparent; color: var(--folio-ink); padding: 0; min-width: 1ch; font: 650 15px/1.4 system-ui,sans-serif; font-variant-numeric: tabular-nums; }
+.wb-main .wb-metrics .wb-metric[aria-pressed="true"] { border-bottom-color: var(--folio-blue); color: var(--folio-ink); }
+.wb-main .wb-metric[aria-pressed="true"] .wb-metric-label { font-weight: 680; }
+.wb-main :is(.wb-brand-nav,.wb-org-view-links,.wb-fin-nav,.wb-tools-tabs) { background: transparent; border-radius: 0; }
+.wb-main :is(.wb-asset-detail,.wb-record-detail,#fee-application-detail,#report-config,section:has(> .wb-panel-head #fee-summary-title)) { border-top-color: var(--folio-blue); background: var(--folio-cool); }
+.wb-main .wb-asset-detail > .wb-panel-head, .wb-main .wb-record-detail > .wb-panel-head,
+.wb-main #fee-application-detail > .wb-panel-head, .wb-main #report-config > .wb-panel-head { margin-inline: 15px; padding-inline: 0; border-block-end: 1px solid #bdcad6; background: transparent; }
+.wb-main .wb-asset-detail .wb-key-values dt, .wb-main .wb-record-detail dt { color: var(--folio-muted); }
+.wb-main :is(.wb-record-detail .wb-note-block,.wb-term-summary,.wb-org-section.wb-org-note,.wb-calc-output,.wb-workflow-extract) { border: 0; border-block: 1px solid #ccd5dd; border-radius: 0; background: #f8fafb; color: var(--folio-ink); }
+.wb-main .wb-org-cases, .wb-main .wb-org-roles, .wb-main .wb-hit-separator { background: var(--folio-paper); border-radius: 3px; }
+.wb-main .wb-org-cases a, .wb-main .wb-tool-link { color: var(--folio-ink); }
+.wb-main .wb-coverage { border-inline: 0; border-radius: 0; background: transparent; }
+.wb-main .wb-class-grid li { border-radius: 2px; background: var(--folio-paper); }
+.wb-main .wb-matrix-table thead th:first-child { background: #f1f4f3; }
+.wb-main .wb-matrix-table tbody tr.is-active > * { background: #e8eff4; }
+.wb-main .wb-matrix-table tbody tr.is-active > :first-child { box-shadow: inset 3px 0 #45617f; }
+.wb-main .wb-workflow-progress { border-radius: 3px; background: var(--folio-paper); }
+.wb-main .wb-workflow-progress li[aria-current] { background: #dce6ef; color: var(--folio-blue); }
+.wb-main .wb-tool-group > h3 { background: transparent; border-bottom: 1px solid var(--folio-line); color: var(--folio-muted); }
+.wb-main .wb-tool-link { border-radius: 0; }
+.wb-main .wb-tools-calcs > .wb-panel { background: var(--folio-cool); }
+.wb-main .wb-fin-metrics, .wb-main .wb-org-metrics {
+  overflow: hidden; margin-bottom: 13px; border: 0; border-block: 1px solid var(--folio-line); border-radius: 0;
+  background: #eef2f5; box-shadow: none;
+}
+.wb-main :is(.wb-fin-metrics,.wb-org-metrics) > div { padding: 9px 14px; border-color: var(--folio-line); }
+.wb-main :is(.wb-fin-metrics,.wb-org-metrics) dd { color: var(--folio-ink); font-weight: 640; font-variant-numeric: tabular-nums; }
+.wb-main .wb-fin-ranks .wb-bar-track { border-radius: 2px; background: #e5eaf0; }
+.wb-main .wb-fin-ranks .wb-bar-fill { border-radius: 2px; background: #49698a; }
+.wb-main .wb-dc-budget-track { background: #e6ebf0; border-radius: 2px; }
+.wb-main .wb-dc-budget-track i { border-radius: 1px; }
+.wb-report-sheet > header { border-block-end: 1px solid #8c9cab; }
+.wb-main .wb-report-sheet > header h2 { font-size: 21px; font-weight: 650; }
+.wb-main .wb-report-sheet .wb-fin-metrics { background: transparent; }
+.wb-main .wb-fin-caption { background: #f5f6f4; border-color: var(--folio-line); }
+.doc-entry { display: grid; grid-template-columns: minmax(0,1.7fr) minmax(245px,1fr); align-items: start; gap: 16px; }
+.doc-entry .doc-receipt { padding: 0 16px 14px; border: 1px solid var(--folio-line); border-top: 2px solid var(--folio-blue); border-radius: 4px; background: var(--folio-cool); box-shadow: var(--folio-shadow); }
+.wb-main .doc-receipt .wb-panel-head { padding-inline: 0; border-color: #bdcad6; }
+.doc-receipt .wb-key-values { grid-template-columns: 1fr; padding-block: 12px; border-bottom: 1px solid var(--folio-line); }
+.doc-receipt .wb-key-values > div { display: grid; grid-template-columns: 64px minmax(0,1fr); gap: 8px; align-items: baseline; }
+.doc-receipt .wb-key-values dd { margin: 0; }
+.doc-receipt .wb-form-actions button { width: 100%; min-height: 44px; }
+@media (max-width: 960px) {
+  .doc-entry { grid-template-columns: minmax(0,1fr); gap: 12px; }
+}
+.wb-main .wb-field :is(.wb-input,textarea) { min-width: 0; color: var(--folio-ink); }
+.wb-main .wb-dialog { border: 1px solid var(--folio-line); border-top: 2px solid var(--folio-blue); border-radius: 5px; background: var(--folio-paper); }
+@media (max-width: 640px) {
+  .wb-main .wb-head { margin-bottom: 8px; }
+  .wb-main .wb-panel > .wb-panel-head { min-height: 42px; padding: 6px 11px; }
+  .wb-main .wb-panel > .wb-filter { padding: 7px 10px; }
+  .wb-main .wb-asset-detail > .wb-panel-head, .wb-main .wb-record-detail > .wb-panel-head,
+  .wb-main #fee-application-detail > .wb-panel-head, .wb-main #report-config > .wb-panel-head { margin-inline: 11px; padding-inline: 0; }
+  .wb-main .wb-metrics .wb-metric { min-height: 42px; gap: 4px; padding: 3px 2px; }
+  .wb-main .wb-metrics .wb-metric-value { font-size: 13px; }
+  .wb-main :is(.wb-fin-metrics,.wb-org-metrics) > div { padding: 7px 9px; }
+  .wb-main :is(.wb-fin-metrics,.wb-org-metrics) dd { font-size: 17px; }
+  .wb-main .wb-field input[type="date"] { width: 100%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wb-main :is(.wb-table tbody tr,.wb-asset-row,.wb-record-row,.wb-fin-record,.wb-input,.wb-tool-link) { transition: background-color 140ms ease-out,border-color 140ms ease-out; }
+}
+@media print {
+  .wb-main :is(section,form,details).wb-panel, .wb-main .wb-report-preview { border: 0; box-shadow: none; background: white; }
+}

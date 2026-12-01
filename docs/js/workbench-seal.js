@@ -28,11 +28,11 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="wb-panel wb-metrics wb-seal-status" id="seal-metrics" role="group" aria-label="按用印状态筛选"></div>
     <div class="wb-asset-grid">
       <section class="wb-panel" aria-labelledby="seal-list-title">
+        <div class="wb-panel-head"><h2 class="wb-result" id="seal-list-title">用印清单</h2><span id="seal-count" class="wb-small wb-muted" role="status"></span></div>
         <div class="wb-filter wb-asset-tools wb-workflow-toolbar" role="search">
           <label class="wb-search">${W.icon('search')}<span class="wb-sr">搜索用印编号、案号或文件</span><input name="q" type="search" placeholder="搜索用印编号、案号或文件…" autocomplete="off" maxlength="120"></label>
           <label class="wb-inline-select">案卷<select name="case" class="wb-input">${option('','全部案卷')}${caseOptions}</select></label>
         </div>
-        <div class="wb-panel-head"><h2 class="wb-result" id="seal-list-title">用印清单</h2><span id="seal-count" class="wb-small wb-muted" role="status"></span></div>
         <div id="seal-list"></div>
       </section>
       <section class="wb-panel wb-asset-detail wb-workflow-panel" id="seal-detail" aria-labelledby="seal-detail-title" hidden></section>

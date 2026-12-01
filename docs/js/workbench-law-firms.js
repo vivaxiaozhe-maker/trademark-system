@@ -18,13 +18,13 @@ document.addEventListener('DOMContentLoaded', () => {
     <dl class="wb-panel wb-org-metrics" id="firm-metrics"></dl>
     <div class="wb-asset-grid">
       <section class="wb-panel" aria-labelledby="firm-list-title">
+        <div class="wb-panel-head"><h2 class="wb-result" id="firm-list-title">合作律所</h2><span class="wb-small wb-muted" id="firm-count" role="status"></span>
+          <button class="wb-btn wb-btn-small" id="firm-export" type="button">${W.icon('download',14)} 导出清单</button></div>
         <div class="wb-filter wb-asset-tools wb-org-control" role="search">
           <label class="wb-search">${W.icon('search')}<span class="wb-sr">搜索律所或对接人</span><input name="q" id="firm-search" type="search" placeholder="搜索律所或对接人…" maxlength="100" autocomplete="off"></label>
           <label class="wb-inline-select">合作状态<select id="firm-status" class="wb-input" name="status"><option value="">全部</option>
             ${Object.entries(states).map(([key,[label]])=>`<option value="${key}">${label}</option>`).join('')}</select></label>
         </div>
-        <div class="wb-panel-head"><h2 class="wb-result" id="firm-list-title">合作律所</h2><span class="wb-small wb-muted" id="firm-count" role="status"></span>
-          <button class="wb-btn wb-btn-small" id="firm-export" type="button">${W.icon('download',14)} 导出清单</button></div>
         <div id="firm-list"></div>
       </section>
       <section class="wb-panel wb-asset-detail wb-org-detail" id="firm-profile" aria-labelledby="firm-profile-title" hidden></section>

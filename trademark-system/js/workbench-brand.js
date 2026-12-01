@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="wb-status" id="brand-notice" role="status"></div>
     <div class="wb-asset-grid">
       <section class="wb-panel" aria-labelledby="brands-title">
+        <div class="wb-panel-head"><h2 class="wb-result" id="brands-title">品牌资产清单</h2><span class="wb-muted wb-small wb-num" id="brand-count" role="status"></span></div>
         <div class="wb-filter wb-asset-tools">
           <div class="wb-steps" role="group" aria-label="品牌归属">
             ${Object.entries(scopes).map(([id, name]) => `<button type="button" data-scope="${id}">${name}</button>`).join('')}
@@ -33,7 +34,6 @@ document.addEventListener('DOMContentLoaded', () => {
             <select id="brand-risk" name="risk" class="wb-input"><option value="">全部风险</option>
             ${Object.entries(risks).map(([key, [label]]) => `<option value="${key}">${label}</option>`).join('')}</select></label>
         </div>
-        <div class="wb-panel-head"><h2 class="wb-result" id="brands-title">品牌资产清单</h2><span class="wb-muted wb-small wb-num" id="brand-count" role="status"></span></div>
         <div id="brand-results"></div>
       </section>
       <section class="wb-panel wb-asset-detail" id="brand-detail" aria-labelledby="brand-detail-title" hidden></section>

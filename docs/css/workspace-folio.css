@@ -1,0 +1,256 @@
+/* Workbench and dossier first screens. Their shared navigation uses the standard shell. */
+.wb-main {
+  --folio-paper: #fffefa;
+  --folio-ink: #182b43;
+  --folio-blue: #234875;
+  --folio-line: #cbd3dc;
+  --folio-muted: #506177;
+  --folio-cool: #edf2f8;
+  --folio-shadow: 0 2px 3px rgb(23 41 64 / 5%), 0 5px 14px rgb(23 41 64 / 4%);
+}
+
+/* A compact docket and a calendar with the look and scale of a date register. */
+.wb-focus-head { align-items: center; margin: 0 0 7px; }
+.wb-focus-head h1 { color: var(--folio-ink); }
+.wb-focus-head .wb-subtitle { font-size: 13px; }
+.wb-today-index {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0;
+  background: none; border: 0; margin: 0 0 14px;
+}
+.wb-today-index a {
+  min-height: 32px; padding: 3px 12px; gap: 4px; border-radius: 3px;
+  color: var(--folio-muted); font-size: 12px;
+}
+.wb-today-index a:first-child { padding-left: 0; }
+.wb-today-index a + a { border-inline-start: 0; }
+.wb-today-index a + a::before { content: ""; width: 1px; height: 12px; background: var(--folio-line); margin-right: 10px; }
+.wb-today-index a:hover { background: #e8edf4; color: var(--folio-blue); }
+.wb-today-index strong { font-size: 15px; color: var(--folio-ink); }
+.wb-workbench-grid { grid-template-columns: minmax(0, 1.26fr) minmax(0, 1fr); gap: 17px; align-items: start; }
+.folio-agenda { display: grid; gap: 12px; min-width: 0; container-type: inline-size; }
+.wb-workbench-grid .wb-desk {
+  border: 1px solid var(--folio-line); border-top: 2px solid #344e6e;
+  border-radius: 4px; box-shadow: var(--folio-shadow); background: var(--folio-paper);
+}
+.wb-workbench-grid .folio-calendar { background: #f9fbfd; border-top-color: #8093a9; }
+.wb-workbench-grid .wb-desk > section { padding: 8px 16px 6px; }
+.wb-workbench-grid .wb-desk-head { min-height: 42px; margin-bottom: 4px; }
+.wb-workbench-grid .wb-desk-head h2 { font-size: 17px; font-weight: 650; color: var(--folio-ink); }
+.wb-workbench-grid .wb-queue-labels {
+  background: transparent; color: var(--folio-muted);
+  border-block: 1px solid var(--folio-line); border-radius: 0; padding-block: 6px;
+}
+.wb-workbench-grid .wb-queue-labels, .wb-workbench-grid .wb-focus-reminders .wb-home-reminder {
+  grid-template-columns: minmax(0, 1.85fr) minmax(99px, 0.87fr) minmax(38px, 0.48fr) 86px 43px;
+  padding-inline: 2px; gap: 6px;
+}
+.wb-workbench-grid .wb-focus-reminders .wb-home-reminder { border-radius: 0; min-height: 49px; }
+.wb-workbench-grid .wb-focus-reminders .wb-home-reminder:hover { background: #edf2f6; }
+.wb-workbench-grid .wb-queue-name strong { font-weight: 620; line-height: 1.4; }
+.wb-workbench-grid .wb-queue-case { font-size: 11px; letter-spacing: -.02em; }
+.wb-workbench-grid .wb-queue-go { white-space: nowrap; }
+.wb-focus-reminders [hidden] { display: none; }
+.folio-more {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 3px 1px;
+  border: 0; background: transparent; color: var(--folio-blue); font-size: 12px; font-weight: 620;
+}
+.folio-more::after { content: ""; width: 5px; height: 5px; margin: -3px 3px 0; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.folio-more[aria-expanded="true"]::after { transform: rotate(225deg); margin-top: 3px; }
+.folio-more:hover { text-decoration: underline; text-underline-offset: 3px; }
+.folio-calendar .wb-steps { padding: 2px; background: #e4ebf3; border-radius: 5px; }
+.folio-calendar .wb-steps button { min-width: 47px; min-height: 32px; border-radius: 4px; font-size: 12px; }
+.folio-calendar .wb-steps button[aria-pressed="true"] { color: var(--folio-ink); border-color: #bbc9d7; }
+.folio-calendar .wb-desk-rail {
+  position: relative; isolation: isolate; align-items: stretch; gap: 2px;
+  border-color: var(--folio-line); padding-block: 7px;
+}
+.folio-date-marker {
+  position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none;
+  border-radius: 4px; background: var(--folio-blue);
+}
+.folio-calendar .wb-period {
+  position: relative; z-index: 1; min-height: 74px; padding: 6px 1px 4px; justify-content: start; gap: 2px;
+  border-radius: 4px; color: var(--folio-ink); background: transparent; border: 1px solid transparent;
+}
+.folio-calendar .wb-period:hover { background: #e7edf5; }
+.folio-calendar .wb-period[aria-current="date"] { border-color: #8092a7; }
+.folio-calendar .wb-period[aria-pressed="true"] { color: white; background: transparent; border-color: transparent; box-shadow: none; }
+.folio-calendar .wb-period:focus-visible { outline: 2px solid #356bb3; outline-offset: 1px; }
+.folio-calendar .wb-period-weekday { color: var(--folio-muted); font-size: 11px; }
+.folio-calendar .wb-period-day { font-size: 16px; font-weight: 680; line-height: 1.4; }
+.folio-calendar .wb-period[aria-pressed="true"] :is(.wb-period-weekday, .folio-load, .wb-period-endpoints) { color: white; }
+.folio-load { display: flex; justify-content: center; align-items: end; gap: 4px; min-height: 16px; margin-top: auto; color: var(--folio-muted); font-size: 10px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.folio-load i { width: 3px; height: var(--tick-height); background: currentColor; border-radius: 2px 2px 0 0; }
+.folio-calendar .wb-period-endpoints { display: grid; align-content: center; min-height: 39px; gap: 1px; color: var(--folio-ink); line-height: 1.35; overflow-wrap: anywhere; }
+.folio-calendar .wb-period-endpoints span:last-child { font-weight: 480; }
+.folio-calendar .wb-desk-results { min-height: 86px; padding-block: 10px 5px; scroll-margin-block: 14px; }
+.folio-calendar .wb-period-result-head { margin-bottom: 5px; }
+.folio-calendar .wb-period-result-head h3 { font-weight: 620; color: #324c69; }
+.folio-calendar .wb-period-record { min-height: 40px; background: #eaf0f5; border-radius: 3px; padding-inline: 9px; }
+.folio-calendar .wb-period-record:hover { background: #e0e9f3; }
+.folio-calendar .wb-period-name .wb-chip { background: transparent; color: var(--folio-muted); padding-inline: 0; }
+.folio-calendar .wb-period-name .wb-chip::before { background: transparent; border: 1px solid currentColor; }
+.folio-calendar .wb-period-name .wb-tone-positive { color: #26664e; }
+.folio-calendar .wb-period-name .wb-tone-positive::before { background: currentColor; }
+.folio-review-queues {
+  display: block; border: 1px solid var(--folio-line); border-radius: 4px; background: var(--folio-paper);
+  margin: 0; overflow: clip;
+}
+.folio-review-group.wb-panel { background: transparent; border: 0; box-shadow: none; border-radius: 0; }
+.folio-review-group + .folio-review-group { border-top: 1px solid var(--folio-line); }
+.folio-review-queues .wb-panel-head {
+  padding: 7px 16px; min-height: 42px; border: 0; border-radius: 0; background: transparent;
+}
+.folio-review-group[data-empty="true"] .wb-panel-head { background: #f1f4f7; }
+.folio-review-group[data-empty="true"] h2 { font-size: 14px; color: var(--folio-muted); }
+.folio-review-group .wb-home-list { margin: 0 16px 4px; }
+.folio-review-group .wb-home-list > li { min-width: 0; }
+.folio-review-group .wb-home-list > li + li { border: 0; border-top: 1px solid #e0e5eb; }
+.folio-review-group .wb-review-link { padding: 4px 0; min-height: 31px; }
+.folio-review-group .wb-review-link .wb-wrap { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 7px; }
+.folio-review-group .wb-workspace-meta { margin: 0; font-variant-numeric: tabular-nums; }
+@container (max-width: 397px) {
+  .folio-calendar .wb-desk-rail { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .folio-calendar .wb-desk-rail[data-range="30"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (max-width: 310px) {
+  .folio-calendar .wb-desk-rail { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .folio-calendar .wb-period { min-height: 60px; gap: 0; padding: 2px; }
+}
+
+/* Paper and the action slip share a baseline; each finishes at its own content edge. */
+[data-pilot][data-view="detail"] .wb-folio {
+  --gutter: clamp(16px, 2vw, 30px); column-gap: 18px;
+  grid-template-columns: minmax(0, 1.98fr) minmax(256px, 1fr);
+}
+[data-pilot][data-view="detail"] .wb-folio::before {
+  background: var(--folio-paper); border: 1px solid var(--folio-line); border-inline-start: 2px solid #294464;
+  border-radius: 4px; box-shadow: var(--folio-shadow);
+}
+[data-pilot][data-view="detail"] .wb-folio-identity { padding: 21px var(--gutter) 0; }
+.folio-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px 14px; }
+.folio-heading h1 {
+  font-family: "Songti SC", "STSong", "Noto Serif CJK SC", SimSun, serif;
+  font-weight: 700; font-size: 27px; line-height: 1.32; color: #192638;
+}
+.folio-case-ref { display: grid; justify-items: end; gap: 1px; color: var(--folio-muted); font-size: 12px; }
+.folio-case-ref .wb-mono { color: var(--folio-ink); font-size: 13px; overflow-wrap: anywhere; }
+.folio-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 2px 0 0; padding: 0 0 15px; color: var(--folio-muted); border-bottom: 1px solid #aebac8; font-size: 13px; }
+.folio-meta > span + span:not(.wb-chip)::before { content: "·"; margin-right: 8px; }
+.folio-meta .wb-chip { font-size: 11px; font-weight: 550; padding: 1px 6px; }
+.wb-folio .wb-folio-dates { border-radius: 0; }
+[data-pilot] .wb-official-band {
+  display: grid; grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr); align-items: start; gap: 12px;
+  margin: 0; padding: 17px 0 14px; background: transparent; border: 0; border-radius: 0;
+}
+.wb-official-band dt, .folio-case-ref > span:first-child { color: var(--folio-muted); font-size: 12px; font-weight: 550; }
+.wb-official-band .wb-official-date dd { display: grid; justify-items: start; gap: 1px; margin-top: 4px; }
+[data-pilot] .wb-official-day { font-size: 25px; color: #172c47; font-weight: 660; line-height: 1.4; letter-spacing: -.025em; }
+.wb-official-date .wb-chip, .wb-folio .wb-procedure-date .wb-chip { background: transparent; padding: 0; font-weight: 590; font-size: 12px; }
+.wb-official-date .wb-chip::before { display: none; }
+.folio-verification { padding-left: 17px; border-inline-start: 1px solid var(--folio-line); }
+.folio-verification dd { margin-top: 6px; }
+.folio-verdict { display: inline-flex; align-items: center; gap: 7px; color: #3b5069; font-weight: 620; }
+.folio-verdict::before { content: ""; width: 9px; height: 9px; border: 1.5px solid currentColor; border-radius: 50%; }
+[data-verification="confirmed"] .folio-verdict { color: #26664e; }
+[data-verification="confirmed"] .folio-verdict::before { width: 5px; height: 10px; border-width: 0 2px 2px 0; border-radius: 0; transform: translateY(-1px) rotate(43deg); }
+.folio-evidence { margin: 0 0 10px; padding: 6px 9px; background: #eff4f2; border-radius: 3px; }
+.folio-evidence a { display: inline-flex; align-items: center; gap: 4px; }
+[data-pilot] .wb-internal-date {
+  display: block; position: relative; min-height: 47px; padding: 0;
+  border-block: 1px solid var(--folio-line);
+}
+.wb-internal-date > dl { display: grid; align-content: center; min-height: 45px; padding-block: 7px; }
+.wb-internal-date:has(.wb-limit-edit) > dl { padding-right: 110px; }
+.wb-limit-edit summary {
+  list-style: none; position: absolute; right: 0; top: 0; display: flex; gap: 4px; align-items: center;
+  min-height: 44px; padding: 0 1px; color: var(--folio-blue);
+}
+.wb-limit-edit summary::-webkit-details-marker { display: none; }
+.wb-limit-edit summary svg { transform: rotate(90deg); }
+.wb-limit-edit[open] summary svg { transform: rotate(-90deg); }
+.wb-limit-form { background: #f3f5f7; border-radius: 3px; margin: 0 0 11px; }
+.wb-internal-date > .wb-limit-note { margin: 0 0 8px; }
+#deadline-notice:not(:empty) { display: flex; align-items: center; justify-content: space-between; gap: 4px 9px; flex-wrap: wrap; margin: 6px 0; }
+#deadline-notice a { display: inline-flex; align-items: center; min-height: 32px; }
+.folio-material-head, .wb-folio-info .wb-folio-info-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.folio-material-head { padding: 12px 0 5px; }
+.folio-material-head > strong { font-size: 16px; color: var(--folio-ink); }
+.folio-material-head .wb-data-link, .folio-overview-meta { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--folio-muted); }
+.folio-material-head .wb-data-link { min-height: 28px; }
+.wb-folio-info .wb-folio-material-link {
+  grid-template-columns: auto minmax(0,1fr) auto; gap: 9px; min-height: 44px; margin: 0; padding: 5px 2px 8px;
+  border-radius: 2px; background: transparent; color: var(--folio-ink);
+}
+.wb-folio-info .wb-folio-material-link:has(.wb-chip) { grid-template-columns: auto minmax(0,1fr) auto auto; }
+.wb-folio-material-link > .wb-wrap { display: grid; }
+.wb-folio-material-link strong { color: var(--folio-ink); font-size: 14px; font-weight: 610; }
+.wb-folio-material-link small { display: block; font-size: 12px; color: var(--folio-muted); }
+.wb-folio-info .wb-folio-material-link:hover { background: #edf2f5; }
+.wb-folio-info .wb-folio-info-head { border-color: var(--folio-line); padding: 12px 0; }
+.folio-overview-meta .wb-thumb { width: 22px; height: 22px; border-radius: 3px; }
+.wb-folio-info h2, .wb-folio .wb-docket h2 { color: var(--folio-ink); font-size: 16px; }
+.wb-folio .wb-key-values { gap: 10px 22px; }
+.wb-folio .wb-key-values dt { color: var(--folio-muted); }
+.wb-folio .wb-key-values dd { color: var(--folio-ink); font-weight: 570; }
+[data-pilot] .wb-docket {
+  align-self: start; padding: 0 17px; background: var(--folio-cool); border: 1px solid #c8d3e0;
+  border-top: 2px solid var(--folio-blue); border-radius: 4px; box-shadow: var(--folio-shadow);
+}
+[data-pilot] .wb-docket h2 { padding: 12px 0; border-bottom: 1px solid #bfcbd8; background: none; border-radius: 0; }
+[data-pilot] .wb-docket-body { gap: 11px; padding: 15px 0 12px; }
+.wb-docket-title { font-size: 17px; line-height: 1.45; font-weight: 670; }
+.wb-docket .wb-docket-facts { gap: 7px; }
+.wb-docket .wb-docket-go { color: white; background: var(--folio-blue); border-color: var(--folio-blue); border-radius: 4px; }
+.wb-docket .wb-docket-go:hover { background: #17385f; }
+.wb-docket-tools { border-color: #c6d1dd; margin: 0; padding: 4px 0; }
+.wb-docket-tools .wb-btn { min-height: 37px; border-radius: 4px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .folio-calendar .moves-selection .folio-date-marker { transition: transform 150ms cubic-bezier(.2,.65,.32,1); }
+  .folio-calendar .wb-period { transition: color 100ms ease; }
+  .wb-limit-edit[open] .wb-limit-form { animation: folio-unfold 190ms cubic-bezier(.2,.65,.32,1); }
+  .wb-limit-edit summary svg { transition: transform 160ms ease; }
+  .wb-folio-dates.is-saved .wb-official-band { animation: folio-verify 850ms ease-out; }
+  @keyframes folio-unfold { from { opacity: .62; transform: translateY(-3px); } }
+  @keyframes folio-verify { from { background-color: #deede6; } to { background-color: transparent; } }
+}
+@media (max-width: 1100px) {
+  .wb-workbench-grid { grid-template-columns: minmax(0,1fr); gap: 12px; }
+}
+@media (max-width: 760px) {
+  [data-pilot][data-view="detail"] .wb-folio { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 640px) {
+  .wb-today-index { margin-bottom: 8px; }
+  .wb-today-index a { min-height: 36px; padding-inline: 5px; }
+  .wb-today-index a + a::before { margin-right: 4px; }
+  .wb-workbench-grid .wb-desk > section { padding: 6px 11px; }
+  .wb-workbench-grid .wb-desk-head { min-height: 39px; }
+  .wb-workbench-grid .wb-focus-reminders .wb-home-reminder {
+    grid-template-columns: minmax(0,1fr) auto; gap: 1px 5px; min-height: 47px; padding-block: 5px;
+  }
+  .folio-more, .folio-calendar .wb-steps button { min-height: 42px; }
+  .folio-calendar .wb-period { min-height: 66px; }
+  .folio-calendar .wb-desk-results { min-height: 70px; }
+  .folio-review-queues .wb-panel-head { padding-inline: 12px; }
+  .folio-review-group .wb-home-list { display: block; margin: 0 12px 4px; }
+  .folio-review-group .wb-home-list > li + li { border-inline-start: 0; border-top: 1px solid #e4e7ec; }
+  .folio-review-group .wb-review-link { padding: 3px 0; min-height: 44px; }
+  [data-pilot][data-view="detail"] .wb-folio-identity { padding-block: 15px 0; }
+  [data-pilot][data-view="detail"] .wb-folio { --gutter: 13px; }
+  .folio-heading h1 { font-size: 25px; }
+  .folio-case-ref .wb-mono { font-size: 12px; }
+  .folio-meta { padding-bottom: 9px; }
+  [data-pilot] .wb-official-band { grid-template-columns: minmax(0,1.6fr) minmax(66px,.8fr); gap: 6px; padding-block: 13px 11px; }
+  [data-pilot] .wb-official-day { font-size: 21px; }
+  .folio-verification { padding-left: 10px; }
+  .wb-internal-date:has(.wb-limit-edit) > dl { padding-right: 89px; }
+  .wb-folio .wb-docket { margin: 11px var(--gutter) 2px; padding-inline: 12px; }
+  [data-pilot] .wb-docket h2 { padding-block: 8px; }
+  [data-pilot] .wb-docket-body { gap: 8px; padding-block: 10px; }
+  .wb-docket-tools .wb-btn { min-height: 42px; }
+}
+@media (forced-colors: active) {
+  .folio-calendar .wb-period[aria-pressed="true"] { border: 2px solid Highlight; color: ButtonText; }
+}

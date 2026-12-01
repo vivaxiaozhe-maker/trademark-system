@@ -15,10 +15,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }).format(new Date(today + 'T12:00:00+08:00'));
 
   window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
-  W.renderShell('index.html', [['工作台']]);
+  if (!W.renderShell('index.html', [['工作台']])) return;
   const todoHref = status => W.url(W.pageHref('todo.html'), { status, from: W.currentLink() });
   const metricItems = [
-    [active.length + ' 项未完成', todoHref()],
     [inProgress.length + ' 项处理中', todoHref('in_progress')],
     [cases.length + ' 件案卷', W.pageHref('cases.html')]
   ];
@@ -28,6 +27,34 @@ document.addEventListener('DOMContentLoaded', () => {
   const overdueOfficial = deadlines.filter(({ offset }) => offset < 0).length;
   const unknownOfficial = deadlines.filter(({ offset }) => !Number.isFinite(offset)).length;
   const caseListHref = deadline => W.url(W.pageHref('cases.html'), { deadline });
+  const pendingDeadlines = cases.filter(record => record.enabled !== false && DataService.getOfficialDeadline(record).state === 'pending')
+    .sort((a, b) => W.dateSort(a, b, 'officialDeadline'));
+  const pendingMaterials = cases.filter(record => record.enabled !== false).flatMap(record => DataService.getLatestFirmSubmissions(record)
+    .filter(item => item.status === 'pending_review').map(item => ({ record, item })));
+  const pendingLimitHref = W.url(W.pageHref('cases.html'), { review: 'pending' });
+
+  function reviewLink(record, title, meta, anchor) {
+    return `<li><a class="wb-review-link" data-home-origin href="${W.e(W.caseHref(record.id, W.currentLink(), anchor))}">
+      <span class="wb-wrap"><strong>${W.e(title)}</strong><span class="wb-workspace-meta">${W.e(meta)}</span></span>
+      ${W.icon('chevron', 15)}</a></li>`;
+  }
+
+  const reviewQueues = `<div class="wb-review-queues folio-review-queues" id="home-reviews">
+    <section class="wb-panel folio-review-group" data-empty="${!pendingDeadlines.length}" aria-labelledby="home-verify-title">
+      <div class="wb-panel-head"><h2 id="home-verify-title">期限待核定</h2>
+        <a class="wb-data-link wb-small" href="${W.e(pendingLimitHref)}">查看 ${pendingDeadlines.length} 件 ${W.icon('arrow', 13)}</a></div>
+      ${pendingDeadlines.length ? '<ul class="wb-home-list">' + pendingDeadlines.slice(0, 3).map(record =>
+        reviewLink(record, record.brandName, record.id + ' · ' + record.officialDeadline, '#deadlines')).join('') + '</ul>'
+        : ''}
+    </section>
+    <section class="wb-panel folio-review-group" id="home-material-queue" data-empty="${!pendingMaterials.length}" aria-labelledby="home-review-title">
+      <div class="wb-panel-head"><h2 id="home-review-title">材料待复核</h2>
+        <a class="wb-data-link wb-small" href="${W.e(W.url(W.pageHref('cases.html'), { material: 'pending_review' }))}">查看 ${pendingMaterials.length} 份 ${W.icon('arrow', 13)}</a></div>
+      ${pendingMaterials.length ? '<ul class="wb-home-list">' + pendingMaterials.slice(0, 3).map(({ record, item }) =>
+        reviewLink(record, record.brandName + ' · ' + item.name, 'v' + item.version + ' · ' + (item.submittedBy || item.firmName), '#material-review')).join('') + '</ul>'
+        : ''}
+    </section>
+  </div>`;
 
   const headings = `
     <div class="wb-head wb-focus-head">
@@ -52,17 +79,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const reminders = sortedTasks.length
     ? `<div class="wb-queue-labels" aria-hidden="true"><span>待办事项</span><span>案卷号</span><span>负责人</span><span>待办截止</span><span>操作</span></div>
-        <ul class="wb-home-list">${sortedTasks.slice(0, 3).map(reminder).join('')}</ul>`
-      + (sortedTasks.length > 3 ? `<details class="wb-desk-more">
-        <summary>展开其余 ${Math.min(sortedTasks.length, 5) - 3} 项提醒</summary>
-        <ul class="wb-home-list">${sortedTasks.slice(3, 5).map(reminder).join('')}</ul>
-      </details>` : '')
+        <ul id="home-task-rows" class="wb-home-list">${sortedTasks.map(reminder).join('')}</ul>
+        <button type="button" class="folio-more" id="home-task-toggle" aria-controls="home-task-rows" aria-expanded="false" hidden></button>`
     : W.empty('暂无未完成待办', '新任务会显示在这里。', `<a class="wb-btn" data-home-origin href="${W.e(todoHref())}">查看待办事项</a>`);
 
   main.innerHTML = `
     ${headings}
-    <div class="wb-panel wb-desk">
-      <section class="wb-focus-reminders" aria-labelledby="home-reminders">
+    <div class="wb-today-index" aria-label="工作概况">
+      <a data-home-origin href="${W.e(todoHref())}"><strong class="wb-num">${active.length}</strong> 项未办 ${W.icon('chevron', 13)}</a>
+      <a href="${W.e(pendingLimitHref)}"><strong class="wb-num">${pendingDeadlines.length}</strong> 件待核定 ${W.icon('chevron', 13)}</a>
+      <a href="#home-material-queue"><strong class="wb-num">${pendingMaterials.length}</strong> 份待复核 ${W.icon('chevron', 13)}</a>
+    </div>
+    <div class="wb-workbench-grid">
+      <div class="wb-panel wb-desk folio-task-sheet"><section class="wb-focus-reminders" aria-labelledby="home-reminders">
         <div class="wb-desk-head">
           <div class="wb-desk-title"><h2 id="home-reminders">待办提醒</h2>
             ${overdue.length ? `<a class="wb-desk-overdue" data-home-origin href="${W.e(todoHref('overdue'))}">${overdue.length} 项逾期</a>` : ''}</div>
@@ -70,9 +99,9 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
         ${reminders}
         <div class="wb-desk-meta" aria-label="工作概况">${metricItems.map(([label, href], index) =>
-          `<a${index < 2 ? ' data-home-origin' : ''} href="${W.e(href)}">${label}</a>`).join('')}</div>
-      </section>
-      <section class="wb-focus-horizon" aria-labelledby="home-deadlines">
+          `<a${index === 0 ? ' data-home-origin' : ''} href="${W.e(href)}">${label}</a>`).join('')}</div>
+      </section></div>
+      <div class="folio-agenda"><div class="wb-panel wb-desk folio-calendar"><section class="wb-focus-horizon" aria-labelledby="home-deadlines">
         <div class="wb-desk-head">
           <h2 id="home-deadlines">官方绝限</h2>
           <div class="wb-steps" role="group" aria-label="绝限时间范围">
@@ -90,7 +119,8 @@ document.addEventListener('DOMContentLoaded', () => {
             <a href="${W.e(caseListHref('unknown'))}">未登记 ${unknownOfficial} 件</a>
           </div>
         </div>
-      </section>
+      </section></div>
+      ${reviewQueues}</div>
     </div>
     <div class="wb-home-grid wb-focus-home-grid">
       <section class="wb-panel wb-focus-panel wb-focus-recent" aria-labelledby="home-recent">
@@ -105,6 +135,23 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="wb-panel-body wb-chart-area" id="home-types-chart"></div>
       </section>
     </div>`;
+
+  const taskToggle = main.querySelector('#home-task-toggle');
+  const compact = matchMedia('(max-width: 640px)');
+  if (taskToggle) {
+    const rows = [...main.querySelector('#home-task-rows').children];
+    let expanded = false;
+    function syncRows() {
+      const limit = compact.matches ? 3 : 5;
+      rows.forEach((row, index) => { row.hidden = !expanded && index >= limit; });
+      taskToggle.hidden = rows.length <= limit;
+      taskToggle.setAttribute('aria-expanded', String(expanded));
+      taskToggle.textContent = expanded ? '收起其余待办' : '展开其余 ' + Math.max(0, rows.length - limit) + ' 项待办';
+    }
+    taskToggle.addEventListener('click', () => { expanded = !expanded; syncRows(); });
+    compact.addEventListener('change', syncRows);
+    syncRows();
+  }
 
   const shortDate = new Intl.DateTimeFormat('zh-CN', { timeZone: 'UTC', month: 'numeric', day: 'numeric' });
   const longDate = new Intl.DateTimeFormat('zh-CN', { timeZone: 'UTC', month: 'long', day: 'numeric' });
@@ -163,29 +210,46 @@ document.addEventListener('DOMContentLoaded', () => {
     const { start, end, from, id, records } = period;
     const grouped = range === 30;
     const count = records.length;
-    const crossesYear = start.getUTCFullYear() !== end.getUTCFullYear();
-    const endpoints = crossesYear ? fullDate : shortDate;
-    const track = grouped ? `<span class="wb-period-endpoints">${endpoints.format(start)} 至 ${endpoints.format(end)}</span>
-      <span class="wb-period-count">${count} 件</span>`
+    const endpoints = start.getUTCFullYear() !== end.getUTCFullYear() ? fullDate : shortDate;
+    const maxCount = Math.max(1, ...periods.map(entry => entry.records.length));
+    const height = count ? 3 + Math.round(11 * count / maxCount) : 1;
+    const caption = grouped
+      ? `<span class="wb-period-endpoints"><span>${endpoints.format(start)}</span><span>至 ${endpoints.format(end)}</span></span>`
       : `<span class="wb-period-weekday">${from === 0 ? '今天' : weekday.format(start)}</span>
-        <span class="wb-period-day wb-num">${shortDate.format(start)}</span><span class="wb-period-mark" aria-hidden="true">${count || ''}</span>`;
-    return `<button class="wb-period" type="button" data-period="${id}" aria-pressed="false"
-      aria-controls="home-date-results" aria-label="${W.e(describePeriod(period))}，${count} 件案卷">${track}</button>`;
+         <span class="wb-period-day wb-num">${shortDate.format(start)}</span>`;
+    return `<button class="wb-period" type="button" data-period="${id}"${from === 0 ? ' aria-current="date"' : ''}
+      aria-pressed="false" aria-controls="home-date-results" aria-label="${W.e(describePeriod(period))}，${count} 件案卷">
+      ${caption}<span class="folio-load" aria-hidden="true">${count ? `<i style="--tick-height:${height}px"></i>` : ''}<span>${count ? count + ' 件' : '—'}</span></span>
+    </button>`;
+  }
+
+  // Keep the same selected tile through a resize, including dates wrapping onto another row.
+  function positionMarker() {
+    const activeButton = dateRail.querySelector('[aria-pressed="true"]');
+    const marker = dateRail.querySelector('.folio-date-marker');
+    if (!activeButton || !marker) return;
+    marker.style.width = activeButton.offsetWidth + 'px';
+    marker.style.height = activeButton.offsetHeight + 'px';
+    marker.style.transform = `translate(${activeButton.offsetLeft}px, ${activeButton.offsetTop}px)`;
   }
 
   function showPeriod(period, announce = false) {
+    const previous = dateRail.querySelector('[aria-pressed="true"]');
+    dateRail.classList.toggle('moves-selection', Boolean(announce && previous && previous.dataset.period !== period.id));
     selectedDay = period.id;
     if (announce) writeSelection();
     dateRail.querySelectorAll('[data-period]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.period === selectedDay));
     });
+    positionMarker();
     const count = period.records.length;
     const label = describePeriod(period);
     results.innerHTML = `<div class="wb-period-readout${announce ? ' is-updated' : ''}">
       <div class="wb-period-result-head"><h3 id="home-date-heading">${W.e(label)}</h3><span class="wb-small wb-muted">${count} 件案卷</span></div>
       ${count ? '<ul class="wb-period-records">' + period.records.map(record => `
-        <li><a class="wb-period-record" href="${W.e(W.caseHref(record.id, W.currentLink(), '#deadlines'))}">
-          <strong class="wb-wrap">${W.e(record.brandName || '未命名商标')}</strong><span class="wb-mono" translate="no">${W.e(record.id)}</span>
+        <li><a class="wb-period-record" data-period-case="${W.e(record.id)}" href="${W.e(W.caseHref(record.id, W.currentLink() + '#home-date-results'))}">
+          <span class="wb-period-name wb-wrap"><strong>${W.e(record.brandName || '未命名商标')}</strong>${W.officialState(record)}</span>
+          <span class="wb-mono" translate="no">${W.e(record.id)}</span>
           ${range === 30 ? `<time datetime="${W.e(record.officialDeadline)}">${shortDate.format(utc(record.officialDeadline))}</time>` : ''}
           ${W.icon('chevron', 15)}
         </a></li>`).join('') + '</ul>' : `<p class="wb-period-empty">${range === 30 ? '这组日期内' : '当日'}无官方绝限到期</p>`}
@@ -200,7 +264,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const count = periods.filter(entry => entry.from > 0).reduce((sum, entry) => sum + entry.records.length, 0);
     dateRail.dataset.range = range;
     dateRail.setAttribute('aria-label', range === 7 ? '按日查看官方绝限' : '按五天分组查看官方绝限');
-    dateRail.innerHTML = periods.map(periodButton).join('');
+    dateRail.innerHTML = '<span class="folio-date-marker" aria-hidden="true"></span>' + periods.map(periodButton).join('');
     upcomingLink.href = caseListHref(range === 7 ? 'upcoming' : 'upcoming30');
     upcomingLink.textContent = '未来 ' + range + ' 天 · ' + count + ' 件';
     main.querySelectorAll('[data-window]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.window) === range)));
@@ -248,5 +312,36 @@ document.addEventListener('DOMContentLoaded', () => {
       showPeriod(periods.find(period => period.id === dayControl.dataset.period), true);
     }
   });
+  const returnKey = 'tm-home-period-return';
+  results.addEventListener('click', event => {
+    const link = event.target.closest('[data-period-case]');
+    if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    try {
+      sessionStorage.setItem(returnKey, JSON.stringify({
+        url: W.currentLink(), caseId: link.dataset.periodCase, scroll: window.scrollY
+      }));
+    } catch {}
+  });
+
+  function restoreRow() {
+    let saved;
+    try {
+      saved = JSON.parse(sessionStorage.getItem(returnKey));
+      if (saved?.url !== W.currentLink()) return;
+      sessionStorage.removeItem(returnKey);
+    } catch { return; }
+    requestAnimationFrame(() => {
+      const row = [...results.querySelectorAll('[data-period-case]')].find(link => link.dataset.periodCase === saved.caseId);
+      const target = row || dateRail.querySelector('[aria-pressed="true"]');
+      window.scrollTo({ top: saved.scroll, behavior: 'instant' });
+      target?.focus({ preventScroll: true });
+      if (target && (target.getBoundingClientRect().top < 0 || target.getBoundingClientRect().bottom > innerHeight)) {
+        target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      }
+    });
+  }
   renderWindow();
+  new ResizeObserver(positionMarker).observe(dateRail);
+  if (document.readyState === 'complete') restoreRow();
+  else window.addEventListener('load', restoreRow, { once: true });
 });

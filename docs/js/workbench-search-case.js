@@ -30,6 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <button class="wb-btn" id="search-export" type="button">${W.icon('download')} 导出结果</button></div>
     </div>
     <section class="wb-panel" aria-labelledby="search-result-title">
+      <div class="wb-panel-head"><h2 class="wb-result" id="search-result-title">检索结果</h2><span role="status" class="wb-muted wb-small wb-num" id="archive-count"></span></div>
       <div class="wb-filter wb-asset-tools wb-search-tools" role="search" aria-label="案卷筛选">
         <label class="wb-search">${W.icon('search')}<span class="wb-sr">搜索案号、商标、申请人或官方编号</span>
           <input id="archive-query" name="q" type="search" placeholder="搜索案号、商标、申请人或官方编号…" maxlength="100" autocomplete="off" spellcheck="false"></label>
@@ -38,7 +39,6 @@ document.addEventListener('DOMContentLoaded', () => {
           <option value="">全部${label}</option>${options.map(([value, text]) => `<option value="${W.e(value)}">${W.e(text)}</option>`).join('')}</select></label>`).join('')}</div>
         <div class="wb-active-filters wb-search-caption" id="archive-context" hidden></div>
       </div>
-      <div class="wb-panel-head"><h2 class="wb-result" id="search-result-title">检索结果</h2><span role="status" class="wb-muted wb-small wb-num" id="archive-count"></span></div>
       <div id="archive-results"></div>
       <div class="wb-asset-pager" id="archive-pager" hidden>
         <button class="wb-btn wb-btn-small" type="button" data-page-step="-1">上一页</button>

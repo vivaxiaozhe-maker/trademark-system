@@ -54,6 +54,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let selected = params.get('user') || '';
     content.innerHTML = `<div class="wb-asset-grid">
       <section class="wb-panel" aria-labelledby="org-directory-title">
+        <div class="wb-panel-head"><h2 class="wb-result" id="org-directory-title">${listTitle}</h2><span class="wb-small wb-muted" id="org-count" role="status"></span></div>
         <div class="wb-filter wb-org-control">
           <div class="wb-toolbar" role="search"><label class="wb-search">${W.icon('search')}<span class="wb-sr">搜索姓名、部门或账号</span>
             <input name="q" type="search" placeholder="搜索姓名、部门或账号…" maxlength="100" autocomplete="off"></label>
@@ -65,7 +66,6 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
           <p class="wb-small wb-muted" id="org-filter-summary" hidden></p>
         </div>
-        <div class="wb-panel-head"><h2 class="wb-result" id="org-directory-title">${listTitle}</h2><span class="wb-small wb-muted" id="org-count" role="status"></span></div>
         <div id="org-list"></div>
       </section>
       <section class="wb-panel wb-asset-detail wb-org-detail" id="org-detail" aria-labelledby="org-detail-title" hidden></section>
